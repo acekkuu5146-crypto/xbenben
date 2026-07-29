@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>笨笨 · 生活助手</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+:root{
+--primary:#4772F7;--primary-l:#EBF0FE;--primary-d:#3A5BD9;
+--bg:#F2F3F5;--card:#FFFFFF;--text:#1C1C1E;--t2:#8E8E93;--t3:#C7C7CC;
+--divider:#E5E5EA;--success:#34C759;--warn:#FF9500;--danger:#FF3B30;
+--surface:#F2F2F7;--tab-h:56px;--bar-h:48px;--sb:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg)}
+
+/* Pages */
+.page{display:none;min-height:100vh}
+.page.active{display:block;animation:fi .2s}
+.page.has-tab{padding-bottom:calc(var(--tab-h) + 16px + var(--sb))}
+.page.no-tab{padding-bottom:20px}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{transform:translateX(30px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* App Bar */
+.app-bar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);height:var(--bar-h);display:flex;align-items:center;padding:0 12px;border-bottom:.5px solid var(--divider)}
+.app-bar .bar-back{width:32px;height:32px;border:none;background:none;color:var(--primary);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.app-bar h2{font-size:17px;font-weight:600;flex:1;text-align:center}
+.app-bar .bar-right{width:32px;display:flex;justify-content:flex-end;gap:8px}
+.app-bar .bar-right button{border:none;background:none;color:var(--primary);font-size:16px;cursor:pointer;padding:4px}
+
+/* Tab Bar */
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:calc(var(--tab-h) + var(--sb));background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-top:.5px solid var(--divider);display:flex;padding-bottom:var(--sb);z-index:100}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t3);font-size:10px;cursor:pointer;transition:color .15s;-webkit-user-select:none;user-select:none}
+.tab-item i{font-size:20px}
+.tab-item.active{color:var(--primary)}
+
+/* FAB */
+.fab{position:fixed;right:20px;bottom:calc(var(--tab-h) + 20px + var(--sb));width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:22px;box-shadow:0 4px 16px rgba(71,114,247,.35);z-index:90;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.fab:active{transform:scale(.9)}
+.fab.no-tab{bottom:24px}
+
+/* Cards */
+.card{background:var(--card);border-radius:12px;margin:12px 16px;overflow:hidden}
+.card-h{padding:14px 16px 6px;font-size:13px;color:var(--t2);font-weight:600;display:flex;align-items:center;gap:6px}
+.card-h .h-badge{margin-left:auto;background:var(--primary-l);color:var(--primary);font-size:11px;padding:1px 10px;border-radius:20px;font-weight:600}
+
+/* List */
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:.5px solid var(--divider);cursor:pointer}
+.list-item:last-child{border-bottom:none}
+
+/* Checkbox */
+.ck{width:22px;height:22px;border:2px solid var(--t3);border-radius:50%;flex-shrink:0;cursor:pointer;transition:all .2s;position:relative}
+.ck.done{border-color:var(--primary);background:var(--primary)}
+.ck.done::after{content:'\f00c';font-family:'Font Awesome 6 Free';font-weight:900;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:11px}
+
+/* Priority */
+.pri{width:3px;height:20px;border-radius:2px;flex-shrink:0}
+.pri.high{background:var(--danger)}.pri.medium{background:var(--warn)}.pri.low{background:var(--success)}
+
+/* Tag */
+.tag{display:inline-block;background:var(--surface);color:var(--t2);border-radius:4px;padding:1px 8px;font-size:11px;margin:1px}
+
+/* Bottom Sheet */
+.sh-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.sh-ov.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:480px;background:var(--card);border-radius:16px 16px 0 0;z-index:201;transition:transform .28s cubic-bezier(.32,.72,0,1);max-height:85vh;overflow-y:auto;padding-bottom:var(--sb)}
+.sheet.show{transform:translateX(-50%) translateY(0)}
+.sh-h{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:.5px solid var(--divider);position:sticky;top:0;background:var(--card);z-index:1}
+.sh-t{font-size:16px;font-weight:600}
+.sh-c{color:var(--t2);background:none;border:none;font-size:15px;cursor:pointer}
+.sh-ok{color:var(--primary);background:none;border:none;font-size:15px;font-weight:600;cursor:pointer}
+.sh-body{padding:12px 16px 24px}
+.sh-in{width:100%;border:none;background:var(--surface);border-radius:10px;padding:11px 14px;font-size:15px;margin-bottom:8px;outline:none;font-family:inherit}
+.sh-in:focus{background:var(--primary-l)}
+.sh-row{display:flex;gap:8px}
+.sh-row .sh-in{flex:1}
+textarea.sh-in{resize:none;line-height:1.4}
+
+/* Toast */
+.toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 22px;border-radius:20px;font-size:14px;z-index:300;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* Stat grid */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px}
+.sg .sc{background:var(--card);border-radius:12px;padding:14px;text-align:center}
+.sg .sc .n{font-size:22px;font-weight:700;color:var(--text)}
+.sg .sc .l{font-size:11px;color:var(--t2);margin-top:3px}
+
+/* Progress bar */
+.pb{height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.pb .fill{height:100%;background:var(--primary);border-radius:3px;transition:width .3s}
+
+/* Module grid */
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 16px}
+.mi{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:transform .1s}
+.mi:active{transform:scale(.92)}
+.mi .ico{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.mi .nm{font-size:11px;color:var(--text);text-align:center}
+
+/* Inputs */
+.inp{border:none;background:var(--surface);border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:inherit;width:100%}
+.inp:focus{background:var(--primary-l)}
+select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238E8E93' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.btn{border:none;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-p{background:var(--primary);color:#fff}
+.btn-s{background:var(--surface);color:var(--text)}
+.btn-d{background:#FFE5E5;color:var(--danger)}
+
+/* Empty */
+.empty{text-align:center;padding:48px 20px;color:var(--t3)}
+.empty i{font-size:36px;margin-bottom:10px;opacity:.4}
+.empty p{font-size:14px}
+
+/* Search */
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:10px;margin:8px 16px;padding:8px 14px}
+.search input{border:none;background:none;outline:none;font-size:14px;flex:1;font-family:inherit}
+.search i{color:var(--t3)}
+
+/* Calendar */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 4px}
+.cal-nav .m{font-size:17px;font-weight:600}
+.cal-nav button{border:none;background:none;font-size:16px;color:var(--primary);cursor:pointer;padding:8px 12px}
+.cal-wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--t2);padding:4px 16px}
+.cal-d{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 12px}
+.cal-d .d{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;cursor:pointer;border-radius:10px;position:relative}
+.cal-d .d.sel{background:var(--primary);color:#fff}
+.cal-d .d.today{font-weight:700}
+.cal-d .d.today:not(.sel){color:var(--primary)}
+.cal-d .d .dot{width:4px;height:4px;border-radius:50%;background:var(--danger);position:absolute;bottom:4px}
+.cal-d .d.sel .dot{background:#fff}
+
+/* Habit dots */
+.hdots{display:flex;gap:4px}
+.hdots .hd{width:8px;height:8px;border-radius:50%;background:var(--t3)}
+.hdots .hd.on{background:var(--success)}
+
+/* Mini chart bar */
+.mbar{display:flex;gap:3px;align-items:flex-end;height:50px}
+.mbar .b{flex:1;background:var(--primary);border-radius:3px 3px 0 0;min-height:2px;opacity:.7}
+.mbar .b.exp{background:var(--danger)}
+.mbar .lbl{display:flex;justify-content:space-around;margin-top:2px}
+.mbar span{font-size:8px;color:var(--t2)}
+
+/* Heatmap */
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:4px 0}
+.hm .c{aspect-ratio:1;border-radius:3px;background:var(--surface)}
+.hm .c.on{background:var(--primary)}
+
+/* Water circle */
+.wcirc{display:flex;justify-content:center;padding:12px 0}
+.mood-sel{display:flex;gap:14px;font-size:30px;cursor:pointer}
+.mood-sel span{opacity:.35;transition:all .15s}
+.mood-sel span.sel{opacity:1;transform:scale(1.15)}
+.stars span{cursor:pointer;opacity:.35;font-size:16px;transition:all .15s}
+.stars span.sel{opacity:1}
+
+/* Timer */
+.tmr{font-size:56px;font-weight:200;color:var(--text);text-align:center;letter-spacing:2px}
+.tmr-ctrl{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.tmr-ctrl button{border:none;border-radius:50%;width:56px;height:56px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.tmr-ctrl .go{background:var(--primary);color:#fff}
+.tmr-ctrl .ps{background:var(--warn);color:#fff}
+.tmr-ctrl .rs{background:var(--surface);color:var(--text)}
+.tmr-ctrl button:active{transform:scale(.9)}
+
+/* Section header */
+.sec-h{font-size:13px;color:var(--t2);font-weight:600;padding:16px 16px 6px}
+
+/* Delete btn */
+.del-x{color:var(--danger);cursor:pointer;font-size:14px;padding:4px 8px;margin-left:auto}
+
+/* Misc */
+.row{display:flex;align-items:center;gap:8px}
+.col{display:flex;flex-direction:column;gap:8px}
+.between{display:flex;justify-content:space-between;align-items:center}
+.wrap{flex-wrap:wrap}
+.grow{flex:1}
+.amt-pos{color:var(--success);font-weight:600}
+.amt-neg{color:var(--danger);font-weight:600}
+.center{text-align:center}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mb8{margin-bottom:8px}
+.pb12{padding-bottom:12px}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:0;height:0}
+/* Lunar calendar */
+.cal-d .d{aspect-ratio:1/1.25;gap:0;padding:2px 0}
+.cal-d .d .ln{font-size:8px;color:var(--t3);white-space:nowrap;overflow:hidden;max-width:100%}
+.cal-d .d.sel .ln{color:rgba(255,255,255,.65)}
+.cal-d .d .ft{font-size:7px;color:#FF6482;white-space:nowrap;overflow:hidden;max-width:100%}
+.cal-d .d.sel .ft{color:#FFD0DC}
+/* Thumb */
+.thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--surface)}
+/* Notice */
+.notice{background:#FFF8E7;color:#9C7A35;padding:10px 14px;margin:8px 16px;border-radius:10px;font-size:12px;line-height:1.4}
+/* Pet stat */
+.pet-stats{display:flex;gap:0;padding:0}
+.pet-stats .ps{flex:1;text-align:center;padding:12px 4px}
+.pet-stats .ps .n{font-size:18px;font-weight:700;color:var(--primary)}
+.pet-stats .ps .l{font-size:11px;color:var(--t2);margin-top:2px}
+.pet-stats .ps+.ps{border-left:.5px solid var(--divider)}
+/* Avatar */
+.avatar-circle{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--primary-l);flex-shrink:0}
+.avatar-box{width:64px;height:64px;border-radius:50%;background:var(--primary-l);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;border:3px solid var(--card);box-shadow:0 2px 8px rgba(71,114,247,.15)}
+/* Finance summary chips */
+.fin-chips{display:flex;gap:8px;overflow-x:auto;padding:8px 16px}
+.fin-chip{flex:0 0 auto;background:var(--card);border-radius:10px;padding:10px 14px;font-size:12px;white-space:nowrap}
+.fin-chip b{font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- ============ HOME ============ -->
+<div class="page has-tab" id="page-home">
+  <div class="app-bar"><h2>笨笨</h2><div class="bar-right"><button onclick="nav('settings')"><i class="fas fa-gear"></i></button></div></div>
+  <div id="body-home"></div>
+</div>
+
+<!-- ============ TASKS ============ -->
+<div class="page has-tab" id="page-tasks">
+  <div class="app-bar"><h2>待办</h2></div>
+  <div id="body-tasks"></div>
+</div>
+
+<!-- ============ CALENDAR ============ -->
+<div class="page has-tab" id="page-calendar">
+  <div class="app-bar"><h2>日历</h2></div>
+  <div id="body-calendar"></div>
+</div>
+
+<!-- ============ STATS ============ -->
+<div class="page has-tab" id="page-stats">
+  <div class="app-bar"><h2>统计</h2></div>
+  <div id="body-stats"></div>
+</div>
+
+<!-- ============ MORE ============ -->
+<div class="page has-tab" id="page-more">
+  <div class="app-bar"><h2>更多</h2></div>
+  <div id="body-more"></div>
+</div>
+
+<!-- ============ SUB PAGES ============ -->
+<div class="page no-tab" id="page-checklist">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>清单打卡</h2><div class="bar-right"></div></div>
+  <div id="body-checklist"></div>
+</div>
+<div class="page no-tab" id="page-finance">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>记账</h2><div class="bar-right"></div></div>
+  <div id="body-finance"></div>
+</div>
+<div class="page no-tab" id="page-save">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>存储计划</h2><div class="bar-right"></div></div>
+  <div id="body-save"></div>
+</div>
+<div class="page no-tab" id="page-health">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>健康记录</h2><div class="bar-right"></div></div>
+  <div id="body-health"></div>
+</div>
+<div class="page no-tab" id="page-habits">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>习惯追踪</h2><div class="bar-right"></div></div>
+  <div id="body-habits"></div>
+</div>
+<div class="page no-tab" id="page-budget">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>预算管理</h2><div class="bar-right"></div></div>
+  <div id="body-budget"></div>
+</div>
+<div class="page no-tab" id="page-mood">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>心情日记</h2><div class="bar-right"></div></div>
+  <div id="body-mood"></div>
+</div>
+<div class="page no-tab" id="page-water">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>饮水记录</h2><div class="bar-right"></div></div>
+  <div id="body-water"></div>
+</div>
+<div class="page no-tab" id="page-timer">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>专注计时</h2><div class="bar-right"></div></div>
+  <div id="body-timer"></div>
+</div>
+<div class="page no-tab" id="page-countdown">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>倒数日</h2><div class="bar-right"></div></div>
+  <div id="body-countdown"></div>
+</div>
+<div class="page no-tab" id="page-memo">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>备忘录</h2><div class="bar-right"></div></div>
+  <div id="body-memo"></div>
+</div>
+<div class="page no-tab" id="page-pet">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>笨笨小狗 🐾</h2><div class="bar-right"></div></div>
+  <div id="body-pet"></div>
+</div>
+<div class="page no-tab" id="page-settings">
+  <div class="app-bar"><button class="bar-back" onclick="goBack()"><i class="fas fa-chevron-left"></i></button><h2>设置</h2><div class="bar-right"></div></div>
+  <div id="body-settings"></div>
+</div>
+
+<!-- Tab Bar -->
+<nav class="tab-bar" id="tabBar">
+  <div class="tab-item active" data-page="home" onclick="nav('home')"><i class="fas fa-house"></i><span>首页</span></div>
+  <div class="tab-item" data-page="tasks" onclick="nav('tasks')"><i class="fas fa-check-circle"></i><span>待办</span></div>
+  <div class="tab-item" data-page="calendar" onclick="nav('calendar')"><i class="fas fa-calendar-days"></i><span>日历</span></div>
+  <div class="tab-item" data-page="stats" onclick="nav('stats')"><i class="fas fa-chart-simple"></i><span>统计</span></div>
+  <div class="tab-item" data-page="more" onclick="nav('more')"><i class="fas fa-table-cells"></i><span>更多</span></div>
+</nav>
+
+<!-- FAB -->
+<button class="fab hidden" id="fab" onclick="handleFAB()"><i class="fas fa-plus"></i></button>
+
+<!-- Bottom Sheet -->
+<div class="sh-ov" id="shOv" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sh-h"><button class="sh-c" onclick="closeSheet()">取消</button><span class="sh-t" id="shT">新建</span><button class="sh-ok" id="shOk">确定</button></div>
+  <div class="sh-body" id="shBody"></div>
+</div>
+
+<!-- Avatar File -->
+<input type="file" id="avatarFile" accept="image/*" class="hidden">
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return document.querySelectorAll(s)};
+var D=document;
+
+/* ====== Utils ====== */
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},1800)}
+function ls(k,d){try{var v=localStorage.getItem(k);return v!==null?JSON.parse(v):d}catch(e){return d}}
+function setLs(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function today(){return new Date().toISOString().slice(0,10)}
+function tomorrow(){var d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10)}
+function fmt(d){return d.slice(5).replace('-','/')}
+function greet(){var h=new Date().getHours();if(h<6)return '夜深了';if(h<12)return '早上好';if(h<14)return '中午好';if(h<18)return '下午好';return '晚上好'}
+function weekDay(d){var w=['日','一','二','三','四','五','六'];return w[new Date(d).getDay()]}
+function pad2(n){return String(n).padStart(2,'0')}
+function lunarText(d){
+  try{
+    var p=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'short',day:'numeric'}).formatToParts(d);
+    var m='',n=0;
+    p.forEach(function(pt){if(pt.type==='month')m=pt.value;if(pt.type==='day')n=parseInt(pt.value)||0});
+    var nums=['','初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+    return m+(nums[n]||n);
+  }catch(e){return ''}
+}
+function festivalText(d){
+  var md=pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  var solar={'01-01':'元旦','02-14':'情人节','03-08':'妇女节','05-01':'劳动节','06-01':'儿童节','10-01':'国庆节','12-25':'圣诞节'}[md];
+  if(solar)return solar;
+  var ln=lunarText(d);
+  if(ln.indexOf('正月初一')>=0)return '春节';
+  if(ln.indexOf('正月十五')>=0)return '元宵';
+  if(ln.indexOf('五月初五')>=0)return '端午';
+  if(ln.indexOf('八月十五')>=0)return '中秋';
+  if(ln.indexOf('九月初九')>=0)return '重阳';
+  return '';
+}
+function fileData(file,cb){if(!file){cb('');return}var r=new FileReader;r.onload=function(){cb(r.result)};r.readAsDataURL(file)}
+function money(n){return '¥'+Number(n||0).toLocaleString('zh-CN',{maximumFractionDigits:2})}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ====== Data ====== */
+var D_={
+todos:ls('todos',[{date:today(),text:'完成项目报告',done:false,priority:'高',category:'工作',tags:'项目'},{date:today(),text:'去超市买菜',done:false,priority:'中',category:'生活',tags:''},{date:today(),text:'看书30分钟',done:false,priority:'低',category:'学习',tags:''}]),
+schedules:ls('schedules',[]),
+checklists:ls('checklists',[{name:'喝水8杯',done:false,category:'健康',priority:'中',due:'',note:'',repeat:'每日'}]),
+finances:ls('finances',[{income:200,expense:0,category:'其他',account:'微信',tag:'日常',note:'零花钱',date:today()},{income:0,expense:35,category:'餐饮',account:'微信',tag:'日常',note:'午餐',date:today()}]),
+plans:ls('plans',[{name:'旅游',target:5000,saved:2000,account:'储蓄',rate:3}]),
+deposits:ls('deposits',[]),
+healths:ls('healths',[]),
+habits:ls('habits',[{name:'早起',records:[],period:'每日'}]),
+budget:ls('budget',{total:3000,spent:0,categories:{}}),
+moods:ls('moods',[]),
+water:ls('water',{date:today(),count:0,timeline:[]}),
+countdowns:ls('countdowns',[{name:'妈妈生日',date:'2026-08-12',type:'公历',note:'生日礼物',remind:1,repeat:'每年'}]),
+memos:ls('memos',[{content:'记得买牛奶和鸡蛋',tags:['生活','购物']}]),
+  timerHistory:ls('timerHistory',[]),
+  waterHistory:ls('water_history',{}),
+  petProfile:ls('petProfile',{name:'笨笨',breed:'比熊犬',sex:'男孩子',birthday:'',weight:''}),
+  petRecords:ls('petRecords',[]),
+  foodPhotos:ls('foodPhotos',[]),
+  sportPhotos:ls('sportPhotos',[]),
+  avatar:ls('avatar','')
+};
+function save(k){setLs(k,D_[k])}
+
+/* ====== Finance icons ====== */
+var finIco={'餐饮':{i:'fa-utensils',c:'#FF9500'},'交通':{i:'fa-car',c:'#5856D6'},'购物':{i:'fa-bag-shopping',c:'#FF2D55'},'娱乐':{i:'fa-gamepad',c:'#AF52DE'},'医疗':{i:'fa-pills',c:'#FF3B30'},'其他':{i:'fa-ellipsis',c:'#8E8E93'}};
+
+/* ====== Router ====== */
+var tabs=['home','tasks','calendar','stats','more'];
+var cur='home', hist=['home'];
+window.nav=function(id){
+  $$('.page').forEach(function(p){p.classList.remove('active')});
+  var pg=$('#page-'+id);if(!pg)return;
+  pg.classList.add('active');
+  if(id!==cur)hist.push(id);
+  cur=id;
+  $$('.tab-item').forEach(function(t){t.classList.toggle('active',t.dataset.page===id)});
+  var isTab=tabs.indexOf(id)>=0;
+  $('#tabBar').classList.toggle('hidden',!isTab);
+  $('#fab').classList.toggle('no-tab',!isTab);
+  updateFAB(id);
+  renderPage(id);
+  pg.scrollTop=0;
+};
+window.goBack=function(){
+  if(hist.length>1)hist.pop();
+  var prev=hist[hist.length-1]||'home';
+  $$('.page').forEach(function(p){p.classList.remove('active')});
+  var pg=$('#page-'+prev);pg.classList.add('active');
+  cur=prev;
+  var isTab=tabs.indexOf(prev)>=0;
+  $('#tabBar').classList.toggle('hidden',!isTab);
+  $('#fab').classList.toggle('no-tab',!isTab);
+  $$('.tab-item').forEach(function(t){t.classList.toggle('active',t.dataset.page===prev)});
+  updateFAB(prev);
+  renderPage(prev);
+  pg.scrollTop=0;
+};
+
+/* ====== FAB ====== */
+var fabPages=['tasks','finance','habits','checklist','countdown','memo','save','pet'];
+function updateFAB(id){
+  var f=$('#fab');
+  f.classList.toggle('hidden',fabPages.indexOf(id)<0);
+}
+window.handleFAB=function(){
+  switch(cur){
+    case 'tasks':sheetTodo();break;
+    case 'finance':sheetFinance();break;
+    case 'habits':sheetHabit();break;
+    case 'checklist':sheetChecklist();break;
+    case 'countdown':sheetCountdown();break;
+    case 'memo':sheetMemo();break;
+    case 'save':sheetPlan();break;
+    case 'pet':sheetPetRecord();break;
+  }
+};
+
+/* ====== Bottom Sheet ====== */
+function openSheet(title,fields,onConfirm){
+  $('#shT').textContent=title;
+  var html='';
+  fields.forEach(function(f){
+    if(f.type==='select'){
+      html+='<select class="sh-in" id="sf_'+f.id+'">';
+      f.opts.forEach(function(o){html+='<option value="'+o.v+'"'+(o.v==f.val?' selected':'')+'>'+o.l+'</option>'});
+      html+='</select>';
+    }else if(f.type==='textarea'){
+      html+='<textarea class="sh-in" id="sf_'+f.id+'" placeholder="'+(f.ph||'')+'" rows="2">'+(f.val||'')+'</textarea>';
+    }else if(f.type==='row'){
+      html+='<div class="sh-row">';
+      f.items.forEach(function(sf){
+        if(sf.type==='select'){
+          html+='<select class="sh-in" id="sf_'+sf.id+'" style="flex:'+(sf.flex||1)+'">';
+          sf.opts.forEach(function(o){html+='<option value="'+o.v+'"'+(o.v==sf.val?' selected':'')+'>'+o.l+'</option>'});
+          html+='</select>';
+        }else{
+          html+='<input type="'+sf.type+'" class="sh-in" id="sf_'+sf.id+'" placeholder="'+(sf.ph||'')+'" value="'+(sf.val||'')+'" style="flex:'+(sf.flex||1)+'">';
+        }
+      });
+      html+='</div>';
+    }else{
+      html+='<input type="'+f.type+'" class="sh-in" id="sf_'+f.id+'" placeholder="'+(f.ph||'')+'" value="'+(f.val||'')+'">';
+    }
+  });
+  $('#shBody').innerHTML=html;
+  $('#shOk').onclick=function(){
+    var v={};
+    fields.forEach(function(f){
+      if(f.type==='row'){
+        f.items.forEach(function(sf){
+          var el=$('#sf_'+sf.id);
+          v[sf.id]=sf.type==='number'?(parseFloat(el.value)||0):el.value;
+        });
+      }else{
+        var el=$('#sf_'+f.id);
+        v[f.id]=f.type==='number'?(parseFloat(el.value)||0):el.value;
+      }
+    });
+    onConfirm(v);
+    closeSheet();
+  };
+  $('#shOv').classList.add('show');
+  $('#sheet').classList.add('show');
+}
+window.closeSheet=function(){
+  $('#shOv').classList.remove('show');
+  $('#sheet').classList.remove('show');
+};
+
+/* ====== Render Map ====== */
+function renderPage(id){
+  var fn={home:renderHome,tasks:renderTasks,calendar:renderCalendar,stats:renderStats,more:renderMore,checklist:renderChecklist,finance:renderFinance,save:renderSave,health:renderHealth,habits:renderHabits,budget:renderBudget,mood:renderMood,water:renderWater,timer:renderTimer,countdown:renderCountdown,memo:renderMemo,pet:renderPet,settings:renderSettings};
+  if(fn[id])fn[id]();
+}
+function refresh(){renderPage(cur)}
+
+/* ====== HOME ====== */
+function renderHome(){
+  var d=new Date();
+  var dStr=(d.getMonth()+1)+'月'+d.getDate()+'日 周'+weekDay(today());
+  var td=today();
+  var pending=D_.todos.filter(function(t){return!t.done});
+  var doneCnt=D_.todos.filter(function(t){return t.done}).length;
+  var waterCnt=D_.water.date===td?D_.water.count:0;
+  var habitDone=D_.habits.filter(function(h){return(h.records||[]).indexOf(td)>=0}).length;
+  var bal=D_.finances.reduce(function(s,f){return s+(f.income||0)-(f.expense||0)},0);
+  var html='';
+  html+='<div style="padding:20px 16px 8px"><div style="font-size:13px;color:var(--t2)">'+dStr+'</div><div style="font-size:26px;font-weight:700;margin-top:4px">'+greet()+' 👋</div></div>';
+  html+='<div class="sg"><div class="sc" onclick="nav(\'tasks\')" style="cursor:pointer"><div class="n">'+pending.length+'</div><div class="l">待办</div></div>';
+  html+='<div class="sc" onclick="nav(\'water\')" style="cursor:pointer"><div class="n">'+waterCnt+'杯</div><div class="l">饮水</div></div>';
+  html+='<div class="sc" onclick="nav(\'habits\')" style="cursor:pointer"><div class="n">'+habitDone+'/'+D_.habits.length+'</div><div class="l">习惯</div></div>';
+  html+='<div class="sc" onclick="nav(\'finance\')" style="cursor:pointer"><div class="n">¥'+bal+'</div><div class="l">结余</div></div></div>';
+  // Today's tasks
+  html+='<div class="card"><div class="card-h"><i class="fas fa-list-check" style="color:var(--primary)"></i> 今日待办<span class="h-badge">'+pending.filter(function(t){return t.date===td}).length+'</span></div>';
+  var todayTasks=D_.todos.filter(function(t){return t.date===td&&!t.done});
+  if(todayTasks.length===0){html+='<div class="empty"><i class="fas fa-check"></i><p>今日无待办</p></div>'}
+  else{
+    todayTasks.slice(0,5).forEach(function(t){
+      var idx=D_.todos.indexOf(t);
+      var pe=t.priority==='高'?'high':t.priority==='低'?'low':'medium';
+      html+='<div class="list-item"><div class="ck'+(t.done?' done':'')+'" onclick="toggleTodo('+idx+')"></div><div class="pri '+pe+'"></div><div class="grow"><div style="font-size:15px">'+t.text+'</div><div style="font-size:12px;color:var(--t2)">'+(t.category||'')+' '+(t.tags?'#'+t.tags:'')+(t.repeat&&t.repeat!=='不重复'?' · '+t.repeat:'')+(t.location?' · 📍'+t.location:'')+'</div>'+(t.note?'<div style="font-size:11px;color:var(--t3);margin-top:2px">📝 '+t.note+'</div>':'')+'</div></div>';
+    });
+    if(todayTasks.length>5)html+='<div style="text-align:center;padding:10px;color:var(--primary);font-size:13px;cursor:pointer" onclick="nav(\'tasks\')">查看全部</div>';
+  }
+  html+='</div>';
+  // Quick modules
+  html+=renderModuleGrid();
+  $('#body-home').innerHTML=html;
+}
+
+function renderModuleGrid(){
+  var mods=[
+    {id:'checklist',icon:'fa-list-check',c:'#FF9500',name:'清单'},
+    {id:'finance',icon:'fa-wallet',c:'#34C759',name:'记账'},
+    {id:'save',icon:'fa-piggy-bank',c:'#FFD60A',name:'存储'},
+    {id:'health',icon:'fa-heart-pulse',c:'#FF3B30',name:'健康'},
+    {id:'habits',icon:'fa-check-double',c:'#5856D6',name:'习惯'},
+    {id:'budget',icon:'fa-chart-pie',c:'#AF52DE',name:'预算'},
+    {id:'mood',icon:'fa-face-smile',c:'#FF2D55',name:'心情'},
+    {id:'water',icon:'fa-droplet',c:'#00C7BE',name:'饮水'},
+    {id:'timer',icon:'fa-hourglass-half',c:'#007AFF',name:'专注'},
+    {id:'countdown',icon:'fa-clock',c:'#FF6482',name:'倒数日'},
+    {id:'memo',icon:'fa-pen-to-square',c:'#AC8E68',name:'备忘'},
+    {id:'pet',icon:'fa-paw',c:'#F8B8C0',name:'笨笨'},
+    {id:'settings',icon:'fa-gear',c:'#8E8E93',name:'设置'}
+  ];
+  var h='<div class="card"><div class="card-h"><i class="fas fa-table-cells" style="color:var(--primary)"></i> 全部功能</div><div class="mg">';
+  mods.forEach(function(m){
+    h+='<div class="mi" onclick="nav(\''+m.id+'\')"><div class="ico" style="background:'+m.c+'"><i class="fas '+m.icon+'"></i></div><span class="nm">'+m.name+'</span></div>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+/* ====== MORE ====== */
+function renderMore(){
+  $('#body-more').innerHTML=renderModuleGrid();
+}
+
+/* ====== TASKS ====== */
+function renderTasks(){
+  var td=today(), tm=tomorrow();
+  var groups=[
+    {title:'今天',items:D_.todos.filter(function(t){return t.date===td&&!t.done})},
+    {title:'明天',items:D_.todos.filter(function(t){return t.date===tm&&!t.done})},
+    {title:'即将到来',items:D_.todos.filter(function(t){return t.date>tm&&!t.done})},
+    {title:'无日期',items:D_.todos.filter(function(t){return!t.date&&!t.done})},
+    {title:'已完成',items:D_.todos.filter(function(t){return t.done})}
+  ];
+  var h='';
+  groups.forEach(function(g){
+    if(g.items.length===0)return;
+    h+='<div class="sec-h">'+g.title+' <span style="color:var(--t3);font-weight:400">('+g.items.length+')</span></div>';
+    h+='<div class="card">';
+    g.items.forEach(function(t){
+      var idx=D_.todos.indexOf(t);
+      var pe=t.priority==='高'?'high':t.priority==='低'?'low':'medium';
+      var tags=t.tags?t.tags.split(',').map(function(x){return'<span class="tag">'+x.trim()+'</span>'}).join(''):'';
+      h+='<div class="list-item"><div class="ck'+(t.done?' done':'')+'" onclick="toggleTodo('+idx+')"></div><div class="pri '+pe+'"></div><div class="grow"><div style="font-size:15px;'+(t.done?'text-decoration:line-through;color:var(--t3)':'')+'">'+t.text+'</div><div style="font-size:12px;color:var(--t2)">'+(t.date?fmt(t.date)+' · ':'')+(t.category||'')+' '+tags+(t.repeat&&t.repeat!=='不重复'?' · '+t.repeat:'')+(t.location?' · 📍'+t.location:'')+'</div>'+(t.note?'<div style="font-size:11px;color:var(--t3);margin-top:2px">📝 '+t.note+'</div>':'')+'</div><span class="del-x" onclick="delTodo('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+    h+='</div>';
+  });
+  if(!h)h='<div class="empty"><i class="fas fa-clipboard-check"></i><p>暂无待办，点击 + 添加</p></div>';
+  $('#body-tasks').innerHTML=h;
+}
+window.toggleTodo=function(i){
+  D_.todos[i].done=!D_.todos[i].done;
+  save('todos');
+  refresh();
+  toast(D_.todos[i].done?'已完成':'已恢复');
+};
+window.delTodo=function(i){
+  D_.todos.splice(i,1);
+  save('todos');
+  refresh();
+  toast('已删除');
+};
+function sheetTodo(){
+  openSheet('新建待办',[
+    {type:'text',id:'text',ph:'待办内容...'},
+    {type:'row',items:[{type:'date',id:'date',val:today(),flex:1},{type:'select',id:'priority',val:'中',opts:[{v:'高',l:'🔴 高'},{v:'中',l:'🟡 中'},{v:'低',l:'🟢 低'}],flex:1}]},
+    {type:'row',items:[{type:'select',id:'category',val:'工作',opts:[{v:'工作',l:'工作'},{v:'生活',l:'生活'},{v:'学习',l:'学习'},{v:'健康',l:'健康'},{v:'纪念日',l:'纪念日'}],flex:1},{type:'select',id:'repeat',val:'不重复',opts:[{v:'不重复',l:'不重复'},{v:'每天',l:'每天'},{v:'每周',l:'每周'},{v:'每月',l:'每月'},{v:'每年',l:'每年'}],flex:1}]},
+    {type:'row',items:[{type:'text',id:'tags',ph:'标签(逗号分隔)',flex:1},{type:'text',id:'location',ph:'地点',flex:1}]},
+    {type:'textarea',id:'note',ph:'备注(可选)'}
+  ],function(v){
+    if(!v.text)return toast('请输入内容');
+    D_.todos.push({date:v.date,text:v.text,done:false,priority:v.priority,category:v.category,tags:v.tags||'',repeat:v.repeat,location:v.location,note:v.note});
+    save('todos');
+    refresh();
+    toast('已添加');
+  });
+}
+
+/* ====== CALENDAR ====== */
+var calY=new Date().getFullYear(),calM=new Date().getMonth(),selDate=today();
+function renderCalendar(){
+  var firstDay=new Date(calY,calM,1).getDay();
+  var daysInM=new Date(calY,calM+1,0).getDate();
+  var startOff=firstDay===0?6:firstDay-1;
+  var td=today();
+  var h='<div class="cal-nav"><button onclick="calPrev()"><i class="fas fa-chevron-left"></i></button><span class="m">'+(calM+1)+'月 '+calY+'</span><button onclick="calNext()"><i class="fas fa-chevron-right"></i></button></div>';
+  h+='<div class="cal-wk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="cal-d">';
+  for(var i=0;i<startOff;i++)h+='<div></div>';
+  for(var d=1;d<=daysInM;d++){
+    var ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var isToday=ds===td;
+    var isSel=ds===selDate;
+    var hasTask=D_.todos.some(function(t){return t.date===ds&&!t.done})||D_.schedules.some(function(s){return s.start<=ds&&s.end>=ds});
+    h+='<div class="d'+(isSel?' sel':'')+(isToday?' today':'')+'" onclick="selDay(\''+ds+'\')"><span>'+d+'</span>';
+    var dt=new Date(calY,calM,d),ft=festivalText(dt),ln=lunarText(dt);
+    h+=ft?'<span class="ft">'+ft+'</span>':ln?'<span class="ln">'+ln+'</span>':'';
+    h+=(hasTask?'<span class="dot"></span>':'')+'</div>';
+  }
+  h+='</div>';
+  // Selected day tasks
+  h+='<div class="sec-h">📅 '+selDate+' 周'+weekDay(selDate)+'</div>';
+  var dayTodos=D_.todos.filter(function(t){return t.date===selDate});
+  h+='<div class="card">';
+  if(dayTodos.length===0)h+='<div class="empty"><i class="fas fa-calendar-xmark"></i><p>当日无待办</p></div>';
+  else{
+    dayTodos.forEach(function(t){
+      var idx=D_.todos.indexOf(t);
+      var pe=t.priority==='高'?'high':t.priority==='低'?'low':'medium';
+      h+='<div class="list-item"><div class="ck'+(t.done?' done':'')+'" onclick="toggleTodo('+idx+')"></div><div class="pri '+pe+'"></div><div class="grow"><div style="font-size:15px;'+(t.done?'text-decoration:line-through;color:var(--t3)':'')+'">'+t.text+'</div><div style="font-size:12px;color:var(--t2)">'+(t.category||'')+' '+(t.tags?'#'+t.tags:'')+(t.repeat&&t.repeat!=='不重复'?' · '+t.repeat:'')+(t.location?' · 📍'+t.location:'')+'</div>'+(t.note?'<div style="font-size:11px;color:var(--t3);margin-top:2px">📝 '+t.note+'</div>':'')+'</div><span class="del-x" onclick="delTodo('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  // Schedule add
+  h+='<div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="date" class="inp" id="schS" value="'+selDate+'" style="flex:1;min-width:90px"><input type="date" class="inp" id="schE" value="'+selDate+'" style="flex:1;min-width:90px"><input type="text" class="inp" id="schT" placeholder="日程标题" style="flex:2"><button class="btn btn-p" onclick="addSch()">添加</button></div></div>';
+  h+='</div>';
+  // Schedules
+  var daySch=D_.schedules.filter(function(s){return s.start<=selDate&&s.end>=selDate});
+  if(daySch.length>0){
+    h+='<div class="sec-h">日程</div><div class="card">';
+    daySch.forEach(function(s,i){
+      h+='<div class="list-item"><i class="fas fa-flag" style="color:var(--primary)"></i><div class="grow"><div style="font-size:15px">'+s.title+'</div><div style="font-size:12px;color:var(--t2)">'+fmt(s.start)+' ~ '+fmt(s.end)+'</div></div><span class="del-x" onclick="delSch('+i+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+    h+='</div>';
+  }
+  $('#body-calendar').innerHTML=h;
+}
+window.calPrev=function(){calM--;if(calM<0){calM=11;calY--}renderCalendar()};
+window.calNext=function(){calM++;if(calM>11){calM=0;calY++}renderCalendar()};
+window.selDay=function(d){selDate=d;renderCalendar()};
+window.addSch=function(){
+  var s=$('#schS').value,e=$('#schE').value,t=$('#schT').value.trim()||'日程';
+  if(!s||!e)return toast('请选择日期');
+  D_.schedules.push({start:s,end:e,title:t});
+  save('schedules');
+  renderCalendar();
+  toast('日程已添加');
+};
+window.delSch=function(i){D_.schedules.splice(i,1);save('schedules');renderCalendar();toast('已删除')};
+
+/* ====== CHECKLIST ====== */
+function renderChecklist(){
+  var done=D_.checklists.filter(function(c){return c.done}).length;
+  var h='<div class="card"><div class="card-h"><i class="fas fa-list-check" style="color:#FF9500"></i> 打卡进度<span class="h-badge">'+done+'/'+D_.checklists.length+'</span></div>';
+  if(D_.checklists.length===0)h+='<div class="empty"><i class="fas fa-clipboard-list"></i><p>暂无打卡项，点击 + 添加</p></div>';
+  else{
+    D_.checklists.forEach(function(c,i){
+      h+='<div class="list-item"><div class="ck'+(c.done?' done':'')+'" onclick="toggleCk('+i+')"></div><div class="grow"><div style="font-size:15px;'+(c.done?'text-decoration:line-through;color:var(--t3)':'')+'">'+c.name+'</div><div style="font-size:12px;color:var(--t2)">'+(c.category||'')+' · '+(c.priority||'')+(c.due?' · 截止'+fmt(c.due):'')+(c.repeat&&c.repeat!=='无'?' · '+c.repeat:'')+'</div></div><span class="del-x" onclick="delCk('+i+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  h+='</div>';
+  $('#body-checklist').innerHTML=h;
+}
+window.toggleCk=function(i){D_.checklists[i].done=!D_.checklists[i].done;save('checklists');refresh();toast('已更新')};
+window.delCk=function(i){D_.checklists.splice(i,1);save('checklists');refresh();toast('已删除')};
+function sheetChecklist(){
+  openSheet('新建打卡项',[
+    {type:'text',id:'name',ph:'打卡项名称...'},
+    {type:'row',items:[{type:'select',id:'category',val:'健康',opts:[{v:'健康',l:'健康'},{v:'学习',l:'学习'},{v:'工作',l:'工作'},{v:'生活',l:'生活'}],flex:1},{type:'select',id:'priority',val:'中',opts:[{v:'高',l:'高'},{v:'中',l:'中'},{v:'低',l:'低'}],flex:1}]},
+    {type:'row',items:[{type:'date',id:'due',ph:'截止日期',flex:1},{type:'select',id:'repeat',val:'无',opts:[{v:'无',l:'不重复'},{v:'每日',l:'每日'},{v:'每周',l:'每周'},{v:'每月',l:'每月'}],flex:1}]},
+    {type:'text',id:'note',ph:'备注(可选)'}
+  ],function(v){
+    if(!v.name)return toast('请输入名称');
+    D_.checklists.push({name:v.name,done:false,category:v.category,priority:v.priority,due:v.due,note:v.note,repeat:v.repeat});
+    save('checklists');refresh();toast('已添加');
+  });
+}
+
+/* ====== FINANCE ====== */
+function renderFinance(){
+  var ti=D_.finances.reduce(function(s,f){return s+(f.income>0?f.income:0)},0);
+  var te=D_.finances.reduce(function(s,f){return s+(f.expense>0?f.expense:0)},0);
+  var h='<div class="sg"><div class="sc" style="background:#E8F5E9"><div class="n" style="color:#34C759">¥'+ti+'</div><div class="l">收入</div></div><div class="sc" style="background:#FFEBEE"><div class="n" style="color:#FF3B30">¥'+te+'</div><div class="l">支出</div></div></div>';
+  // Period filters
+  var now=new Date(),yy=String(now.getFullYear()),mm=yy+'-'+pad2(now.getMonth()+1),tt=today();
+  var periods=[['今日',function(f){return f.date===tt}],['本月',function(f){return f.date.slice(0,7)===mm}],['本年',function(f){return f.date.slice(0,4)===yy}]];
+  h+='<div class="fin-chips">';
+  periods.forEach(function(pr){
+    var pi=0,pe=0;
+    D_.finances.forEach(function(f){if(pr[1](f)){pi+=f.income>0?f.income:0;pe+=f.expense>0?f.expense:0}});
+    h+='<div class="fin-chip"><b>'+pr[0]+'</b>　<span style="color:var(--success)">+'+money(pi)+'</span>　<span style="color:var(--danger)">-'+money(pe)+'</span>　结余 '+money(pi-pe)+'</div>';
+  });
+  h+='</div>';
+  // Category stats
+  var cats={};
+  D_.finances.forEach(function(f){if(f.expense>0){cats[f.category||'其他']=(cats[f.category||'其他']||0)+f.expense}});
+  var catArr=Object.keys(cats).map(function(k){return[k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
+  if(catArr.length>0){
+    var total=catArr.reduce(function(s,a){return s+a[1]},0);
+    h+='<div class="card"><div class="card-h"><i class="fas fa-chart-bar" style="color:#34C759"></i> 支出分类</div>';
+    catArr.forEach(function(c){
+      var pct=(c[1]/total*100).toFixed(0);
+      h+='<div style="padding:8px 16px"><div class="between" style="margin-bottom:4px"><span style="font-size:14px"><i class="fas '+(finIco[c[0]]||finIco['其他']).i+'" style="color:'+(finIco[c[0]]||finIco['其他']).c+';margin-right:6px"></i>'+c[0]+'</span><span style="font-size:13px;font-weight:600">¥'+c[1]+' ('+pct+'%)</span></div><div class="pb"><div class="fill" style="width:'+pct+'%;background:'+(finIco[c[0]]||finIco['其他']).c+'"></div></div></div>';
+    });
+    h+='</div>';
+  }
+  // Transactions
+  h+='<div class="sec-h">收支明细</div><div class="card">';
+  if(D_.finances.length===0)h+='<div class="empty"><i class="fas fa-receipt"></i><p>暂无记录，点击 + 添加</p></div>';
+  else{
+    D_.finances.slice().reverse().forEach(function(f,i){
+      var idx=D_.finances.length-1-i;
+      var ico=finIco[f.category||'其他']||finIco['其他'];
+      var type=f.income>0?(f.expense>0?'收支':'收入'):(f.expense>0?'支出':f.income<0?'退款':'转账');
+      var amt=(f.income>0?'+¥'+f.income:'')+(f.expense>0?'-¥'+f.expense:'')+(f.income<0?'退款¥'+Math.abs(f.income):'');
+      h+='<div class="list-item"><div style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:'+ico.c+'22;color:'+ico.c+'"><i class="fas '+ico.i+'"></i></div><div class="grow"><div style="font-size:15px">'+f.category+'</div><div style="font-size:12px;color:var(--t2)">'+fmt(f.date)+' · '+f.account+(f.note?' · '+f.note:'')+'</div></div><div style="font-size:15px;font-weight:600" class="'+(f.income>0?'amt-pos':'amt-neg')+'">'+amt+'</div><span class="del-x" onclick="delFin('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  h+='</div>';
+  $('#body-finance').innerHTML=h;
+}
+window.delFin=function(i){D_.finances.splice(i,1);save('finances');refresh();toast('已删除')};
+function sheetFinance(){
+  openSheet('记一笔',[
+    {type:'row',items:[{type:'number',id:'income',ph:'收入',flex:1},{type:'number',id:'expense',ph:'支出',flex:1}]},
+    {type:'row',items:[{type:'select',id:'category',val:'餐饮',opts:[{v:'餐饮',l:'餐饮'},{v:'交通',l:'交通'},{v:'购物',l:'购物'},{v:'娱乐',l:'娱乐'},{v:'医疗',l:'医疗'},{v:'其他',l:'其他'}],flex:1},{type:'select',id:'account',val:'微信',opts:[{v:'现金',l:'现金'},{v:'银行卡',l:'银行卡'},{v:'微信',l:'微信'},{v:'支付宝',l:'支付宝'}],flex:1}]},
+    {type:'text',id:'tag',ph:'标签'},
+    {type:'text',id:'note',ph:'备注'}
+  ],function(v){
+    if((!v.income||v.income===0)&&(!v.expense||v.expense===0))return toast('请输入金额');
+    D_.finances.push({income:v.income||0,expense:v.expense||0,category:v.category,account:v.account,tag:v.tag||'日常',note:v.note,date:today()});
+    save('finances');refresh();toast('已记录');
+  });
+}
+
+/* ====== SAVE ====== */
+function renderSave(){
+  var h='<div class="card"><div class="card-h"><i class="fas fa-piggy-bank" style="color:#FFD60A"></i> 存储计划</div>';
+  if(D_.plans.length===0)h+='<div class="empty"><i class="fas fa-piggy-bank"></i><p>暂无计划，点击 + 添加</p></div>';
+  else{
+    D_.plans.forEach(function(p,i){
+      var pct=p.target>0?Math.min(p.saved/p.target*100,100).toFixed(0):0;
+      var interest=p.saved*(p.rate/100)/12;
+      h+='<div style="padding:14px 16px;border-bottom:.5px solid var(--divider)"><div class="between" style="margin-bottom:6px"><div><div style="font-size:16px;font-weight:600">'+p.name+'</div><div style="font-size:12px;color:var(--t2)">'+p.account+' · 利率'+p.rate+'% · 月息¥'+interest.toFixed(1)+'</div></div><span class="del-x" onclick="delPlan('+i+')"><i class="fas fa-xmark"></i></span></div><div class="between" style="margin-bottom:4px"><span style="font-size:13px">¥'+p.saved+' / ¥'+p.target+'</span><span style="font-size:13px;font-weight:600;color:var(--primary)">'+pct+'%</span></div><div class="pb"><div class="fill" style="width:'+pct+'%"></div></div></div>';
+    });
+  }
+  h+='</div>';
+  // Deposits
+  h+='<div class="card"><div class="card-h"><i class="fas fa-coins" style="color:#FFD60A"></i> 存入记录</div>';
+  if(D_.deposits.length===0)h+='<div style="padding:12px 16px;color:var(--t3);font-size:14px">暂无存入记录</div>';
+  else{
+    D_.deposits.slice().reverse().forEach(function(d){
+      var p=D_.plans[d.planIndex];
+      h+='<div class="list-item"><i class="fas fa-arrow-down" style="color:var(--success)"></i><div class="grow"><div style="font-size:15px">¥'+d.amount+'</div><div style="font-size:12px;color:var(--t2)">'+fmt(d.date)+' → '+(p?p.name:'已删除')+'</div></div></div>';
+    });
+  }
+  // Deposit form
+  if(D_.plans.length>0){
+    var opts=D_.plans.map(function(p,i){return{v:i,l:p.name}});
+    h+='<div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="number" class="inp" id="depAmt" placeholder="金额" style="flex:1;min-width:70px"><input type="date" class="inp" id="depDate" value="'+today()+'" style="flex:1;min-width:90px"><select class="inp" id="depPlan" style="flex:1">';
+    opts.forEach(function(o){h+='<option value="'+o.v+'">'+o.l+'</option>'});
+    h+='</select><button class="btn btn-p" onclick="addDep()">存入</button></div></div>';
+  }
+  h+='</div>';
+  $('#body-save').innerHTML=h;
+}
+window.delPlan=function(i){D_.plans.splice(i,1);save('plans');refresh();toast('已删除')};
+window.addDep=function(){
+  var amt=parseFloat($('#depAmt').value)||0;
+  var dt=$('#depDate').value;
+  var pi=parseInt($('#depPlan').value);
+  if(amt<=0||!dt)return toast('请输入金额和日期');
+  D_.deposits.push({planIndex:pi,amount:amt,date:dt});
+  D_.plans[pi].saved=(D_.plans[pi].saved||0)+amt;
+  save('deposits');save('plans');refresh();toast('存入成功');
+};
+function sheetPlan(){
+  openSheet('新建存储计划',[
+    {type:'text',id:'name',ph:'计划名称'},
+    {type:'row',items:[{type:'number',id:'target',ph:'目标金额',flex:1},{type:'number',id:'saved',ph:'已存金额',flex:1}]},
+    {type:'row',items:[{type:'select',id:'account',val:'储蓄',opts:[{v:'储蓄',l:'储蓄'},{v:'投资',l:'投资'},{v:'现金',l:'现金'}],flex:1},{type:'number',id:'rate',ph:'年利率%',val:'3',flex:1}]}
+  ],function(v){
+    if(!v.name||v.target<=0)return toast('请输入名称和目标金额');
+    D_.plans.push({name:v.name,target:v.target,saved:v.saved||0,account:v.account,rate:v.rate||0});
+    save('plans');refresh();toast('已添加');
+  });
+}
+
+/* ====== HEALTH ====== */
+function renderHealth(){
+  var h='';
+  // Quick input cards
+  h+='<div class="card"><div class="card-h"><i class="fas fa-dumbbell" style="color:#FF3B30"></i> 运动记录</div><div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="number" class="inp" id="sportMin" placeholder="分钟" value="30" style="width:70px"><select class="inp" id="sportType" style="flex:1"><option value="跑步">跑步</option><option value="游泳">游泳</option><option value="骑行">骑行</option><option value="瑜伽">瑜伽</option></select><button class="btn btn-p" onclick="addHealth(\'sport\')">记录</button></div></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-weight-scale" style="color:#5856D6"></i> 体重 · 体脂</div><div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="number" class="inp" id="weight" placeholder="体重kg" value="55.0" style="width:80px"><input type="number" class="inp" id="fat" placeholder="体脂%" value="22" style="width:70px"><button class="btn btn-p" onclick="addHealth(\'weight\')">记录</button></div></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-heart-pulse" style="color:#FF3B30"></i> 血压 · 心率</div><div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="number" class="inp" id="sbp" placeholder="收缩压" value="120" style="width:70px"><span>/</span><input type="number" class="inp" id="dbp" placeholder="舒张压" value="80" style="width:70px"><input type="number" class="inp" id="hr" placeholder="心率" value="72" style="width:60px"><button class="btn btn-p" onclick="addHealth(\'vital\')">记录</button></div></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-droplet" style="color:#AF52DE"></i> 血糖</div><div style="padding:12px 16px"><div class="row" style="gap:6px"><input type="number" class="inp" id="glucose" placeholder="mmol/L" value="5.6" style="flex:1"><button class="btn btn-p" onclick="addHealth(\'glucose\')">记录</button></div></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-utensils" style="color:#FF9500"></i> 饮食记录</div><div style="padding:12px 16px"><div class="col" style="gap:6px"><input type="text" class="inp" id="meal" placeholder="食物名称" value="午餐" style="flex:1"><div class="row wrap" style="gap:6px"><input type="number" class="inp" id="cal" placeholder="kcal" value="420" style="width:70px"><input type="number" class="inp" id="carbo" placeholder="碳水g" value="30" style="width:70px"><input type="number" class="inp" id="protein" placeholder="蛋白g" value="20" style="width:70px"><input type="number" class="inp" id="fat2" placeholder="脂肪g" value="15" style="width:70px"></div><button class="btn btn-p" onclick="addHealth(\'meal\')">记录</button></div></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-bed" style="color:#007AFF"></i> 睡眠</div><div style="padding:12px 16px"><div class="row" style="gap:6px"><input type="number" class="inp" id="sleep" placeholder="小时" value="7.5" style="flex:1"><button class="btn btn-p" onclick="addHealth(\'sleep\')">记录</button></div></div></div>';
+  // Food photo upload
+  h+='<div class="card"><div class="card-h"><i class="fas fa-camera" style="color:#FF9500"></i> 饮食拍照 · 估热量</div>';
+  h+='<div style="padding:12px 16px"><div class="col" style="gap:6px">';
+  h+='<div class="row" style="gap:6px"><select class="inp" id="fpMeal" style="flex:1"><option value="早餐">早餐</option><option value="午餐">午餐</option><option value="晚餐">晚餐</option><option value="加餐">加餐</option></select><select class="inp" id="fpSize" style="flex:1"><option value="0.7">小份</option><option value="1" selected>正常</option><option value="1.35">大份</option></select></div>';
+  h+='<div class="row" style="gap:6px"><input type="file" id="fpFile" accept="image/*" capture="environment" style="flex:1;font-size:13px"><button class="btn btn-p" onclick="addFoodPhoto()">上传</button></div>';
+  h+='</div><div class="notice" style="margin:8px 0 0">热量为本地粗略参考值，不替代营养师判断</div></div></div>';
+  // Sport photo upload
+  h+='<div class="card"><div class="card-h"><i class="fas fa-camera" style="color:#FF3B30"></i> 运动拍照 · 估消耗</div>';
+  h+='<div style="padding:12px 16px"><div class="col" style="gap:6px">';
+  h+='<div class="row" style="gap:6px"><select class="inp" id="spType" style="flex:1"><option value="步行">步行</option><option value="跑步">跑步</option><option value="骑行">骑行</option><option value="瑜伽">瑜伽</option><option value="力量训练">力量训练</option></select><input type="number" class="inp" id="spMin" placeholder="分钟" value="30" style="width:70px"></div>';
+  h+='<div class="row" style="gap:6px"><input type="file" id="spFile" accept="image/*" capture="environment" style="flex:1;font-size:13px"><button class="btn btn-p" onclick="addSportPhoto()">记录</button></div>';
+  h+='</div></div></div>';
+  // Records
+  h+='<div class="sec-h">健康记录</div><div class="card">';
+  if(D_.healths.length===0)h+='<div class="empty"><i class="fas fa-file-medical"></i><p>暂无记录</p></div>';
+  else{
+    D_.healths.slice().reverse().forEach(function(r,i){
+      var idx=D_.healths.length-1-i;
+      var parts=[fmt(r.date)];
+      if(r.sport)parts.push('运动'+r.sport+'min('+r.sportType+')');
+      if(r.weight)parts.push('体重'+r.weight+'kg'+(r.fat?' 体脂'+r.fat+'%':''));
+      if(r.sbp)parts.push('血压'+r.sbp+'/'+r.dbp+' 心率'+r.hr);
+      if(r.glucose)parts.push('血糖'+r.glucose);
+      if(r.meal)parts.push(r.meal+' '+r.calorie+'kcal');
+      if(r.sleep)parts.push('睡眠'+r.sleep+'h');
+      h+='<div class="list-item"><i class="fas fa-circle" style="color:var(--primary);font-size:8px"></i><div class="grow" style="font-size:13px">'+parts.join(' · ')+'</div><span class="del-x" onclick="delHealth('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  h+='</div>';
+  // Weight chart
+  var wData=D_.healths.filter(function(h){return h.weight}).slice(-7);
+  if(wData.length>0){
+    h+='<div class="sec-h">体重趋势</div><div class="card" style="padding:16px"><div class="mbar">';
+    var wMin=Math.min.apply(null,wData.map(function(d){return d.weight}));
+    var wMax=Math.max.apply(null,wData.map(function(d){return d.weight}));
+    var wRange=wMax-wMin||1;
+    wData.forEach(function(d){
+      var ht=((d.weight-wMin)/wRange)*40+8;
+      h+='<div class="b" style="height:'+ht+'px;background:var(--primary);border-radius:3px 3px 0 0" title="'+d.date+' '+d.weight+'kg"></div>';
+    });
+    h+='</div><div style="display:flex;justify-content:space-between;margin-top:4px">';
+    wData.forEach(function(d){h+='<span style="font-size:8px;color:var(--t2)">'+fmt(d.date)+'</span>'});
+    h+='</div></div>';
+  }
+  // Food photo records
+  if(D_.foodPhotos.length>0){
+    h+='<div class="sec-h">饮食拍照记录 ('+D_.foodPhotos.length+')</div><div class="card">';
+    D_.foodPhotos.slice().reverse().forEach(function(f,i){
+      var idx=D_.foodPhotos.length-1-i;
+      h+='<div class="list-item"><img class="thumb" src="'+f.photo+'"><div class="grow"><div style="font-size:14px">'+f.meal+' · 约'+f.kcal+'kcal</div><div style="font-size:12px;color:var(--t2)">'+fmt(f.date)+'</div></div><span class="del-x" onclick="delFoodPhoto('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+    h+='</div>';
+  }
+  // Sport photo records
+  if(D_.sportPhotos.length>0){
+    h+='<div class="sec-h">运动拍照记录 ('+D_.sportPhotos.length+')</div><div class="card">';
+    D_.sportPhotos.slice().reverse().forEach(function(s,i){
+      var idx=D_.sportPhotos.length-1-i;
+      h+='<div class="list-item"><img class="thumb" src="'+s.photo+'"><div class="grow"><div style="font-size:14px">'+s.type+' '+s.minutes+'分钟 · 约'+s.kcal+'kcal</div><div style="font-size:12px;color:var(--t2)">'+fmt(s.date)+'</div></div><span class="del-x" onclick="delSportPhoto('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+    h+='</div>';
+  }
+  $('#body-health').innerHTML=h;
+}
+window.addFoodPhoto=function(){
+  var file=$('#fpFile').files[0];if(!file)return toast('请先选择照片');
+  var meal=$('#fpMeal').value,size=parseFloat($('#fpSize').value)||1;
+  var baseK={'早餐':380,'午餐':620,'晚餐':560,'加餐':220}[meal]||400;
+  var kcal=Math.round(baseK*size);
+  fileData(file,function(photo){
+    D_.foodPhotos.push({meal:meal,kcal:kcal,photo:photo,date:today()});
+    save('foodPhotos');refresh();toast('已保存 · 约'+kcal+'kcal');
+  });
+};
+window.addSportPhoto=function(){
+  var file=$('#spFile').files[0];if(!file)return toast('请先选择照片');
+  var type=$('#spType').value,min=parseFloat($('#spMin').value)||0;
+  if(min<=0)return toast('请输入分钟');
+  var rate={'步行':4,'跑步':9,'骑行':7,'瑜伽':3,'力量训练':6}[type]||5;
+  var kcal=Math.round(rate*min);
+  fileData(file,function(photo){
+    D_.sportPhotos.push({type:type,minutes:min,kcal:kcal,photo:photo,date:today()});
+    save('sportPhotos');refresh();toast('已保存 · 约'+kcal+'kcal');
+  });
+};
+window.delFoodPhoto=function(i){D_.foodPhotos.splice(i,1);save('foodPhotos');refresh();toast('已删除')};
+window.delSportPhoto=function(i){D_.sportPhotos.splice(i,1);save('sportPhotos');refresh();toast('已删除')};
+window.addHealth=function(type){
+  var r={date:today()};
+  if(type==='sport'){r.sport=parseFloat($('#sportMin').value)||0;r.sportType=$('#sportType').value;if(r.sport<=0)return toast('请输入有效分钟')}
+  else if(type==='weight'){r.weight=parseFloat($('#weight').value)||0;r.fat=parseFloat($('#fat').value)||0;if(r.weight<=0)return toast('请输入有效体重')}
+  else if(type==='vital'){r.sbp=parseFloat($('#sbp').value)||0;r.dbp=parseFloat($('#dbp').value)||0;r.hr=parseFloat($('#hr').value)||0;if(r.sbp<=0)return toast('请输入有效血压')}
+  else if(type==='glucose'){r.glucose=parseFloat($('#glucose').value)||0;if(r.glucose<=0)return toast('请输入有效血糖')}
+  else if(type==='meal'){r.meal=$('#meal').value.trim()||'食物';r.calorie=parseFloat($('#cal').value)||0;r.carbo=parseFloat($('#carbo').value)||0;r.protein=parseFloat($('#protein').value)||0;r.fat2=parseFloat($('#fat2').value)||0;if(r.calorie<=0)return toast('请输入有效热量')}
+  else if(type==='sleep'){r.sleep=parseFloat($('#sleep').value)||0;if(r.sleep<=0)return toast('请输入有效小时')}
+  D_.healths.push(r);
+  save('healths');refresh();toast('已记录');
+};
+window.delHealth=function(i){D_.healths.splice(i,1);save('healths');refresh();toast('已删除')};
+
+/* ====== HABITS ====== */
+function renderHabits(){
+  var td=today();
+  var h='';
+  if(D_.habits.length===0)h+='<div class="empty"><i class="fas fa-check-double"></i><p>暂无习惯，点击 + 添加</p></div>';
+  else{
+    D_.habits.forEach(function(hb,i){
+      var recs=hb.records||[];
+      var doneToday=recs.indexOf(td)>=0;
+      // Streak
+      var streak=0;var cur=new Date();
+      while(true){var ds=cur.toISOString().slice(0,10);if(recs.indexOf(ds)>=0){streak++;cur.setDate(cur.getDate()-1)}else break}
+      // Week dots
+      var weekDots='';
+      for(var j=6;j>=0;j--){var d=new Date();d.setDate(d.getDate()-j);var ds=d.toISOString().slice(0,10);weekDots+='<div class="hd'+(recs.indexOf(ds)>=0?' on':'')+'"></div>'}
+      h+='<div class="card"><div class="list-item"><div class="ck'+(doneToday?' done':'')+'" onclick="toggleHabit('+i+')"></div><div class="grow"><div style="font-size:15px;font-weight:500">'+hb.name+' <span style="font-size:12px;color:var(--warn)">🔥'+streak+'天</span></div><div style="font-size:12px;color:var(--t2)">'+hb.period+'</div></div><div class="hdots">'+weekDots+'</div><span class="del-x" onclick="delHabit('+i+')"><i class="fas fa-xmark"></i></span></div></div>';
+    });
+  }
+  // Heatmap for first habit
+  if(D_.habits.length>0){
+    var hb0=D_.habits[0];
+    var recs0=hb0.records||[];
+    h+='<div class="card"><div class="card-h"><i class="fas fa-fire" style="color:var(--warn)"></i> '+hb0.name+' · 近30天</div><div style="padding:8px 16px 12px"><div class="hm">';
+    for(var i=29;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var ds=d.toISOString().slice(0,10);h+='<div class="c'+(recs0.indexOf(ds)>=0?' on':'')+'" title="'+ds+'"></div>'}
+    h+='</div></div></div>';
+  }
+  $('#body-habits').innerHTML=h;
+}
+window.toggleHabit=function(i){
+  var td=today();var r=D_.habits[i].records||[];
+  var pos=r.indexOf(td);
+  if(pos>=0)r.splice(pos,1);else r.push(td);
+  D_.habits[i].records=r;
+  save('habits');refresh();toast('已更新');
+};
+window.delHabit=function(i){D_.habits.splice(i,1);save('habits');refresh();toast('已删除')};
+function sheetHabit(){
+  openSheet('新建习惯',[
+    {type:'text',id:'name',ph:'习惯名称(如:早睡、运动)'},
+    {type:'select',id:'period',val:'每日',opts:[{v:'每日',l:'每日'},{v:'每周',l:'每周'},{v:'每月',l:'每月'}]}
+  ],function(v){
+    if(!v.name)return toast('请输入名称');
+    D_.habits.push({name:v.name,records:[],period:v.period});
+    save('habits');refresh();toast('已添加');
+  });
+}
+
+/* ====== BUDGET ====== */
+function renderBudget(){
+  var total=D_.budget.total||0;
+  var spent=D_.finances.reduce(function(s,f){return s+(f.expense>0?f.expense:0)},0);
+  var remaining=total-spent;
+  var pct=total>0?Math.min(spent/total*100,100):0;
+  var daysLeft=30-(new Date().getDate()-1);
+  var daily=daysLeft>0&&remaining>0?Math.floor(remaining/daysLeft):0;
+  var h='<div class="card"><div class="card-h"><i class="fas fa-chart-pie" style="color:var(--primary)"></i> 月度预算</div>';
+  h+='<div style="padding:16px"><div class="between" style="margin-bottom:8px"><span style="font-size:13px;color:var(--t2)">已用 ¥'+spent+' / ¥'+total+'</span><span style="font-size:13px;font-weight:600;color:'+(remaining<0?'var(--danger)':'var(--primary)')+'">'+(remaining<0?'超¥'+Math.abs(remaining):'剩¥'+remaining)+'</span></div>';
+  h+='<div class="pb" style="height:8px"><div class="fill" style="width:'+pct+'%;background:'+(remaining<0?'var(--danger)':'var(--primary)')+'"></div></div>';
+  h+='<div style="font-size:12px;color:var(--t2);margin-top:8px">每日可用 ¥'+daily+'</div></div>';
+  h+='<div style="padding:0 16px 12px"><div class="row" style="gap:6px"><input type="number" class="inp" id="budInput" value="'+total+'" placeholder="月预算" style="flex:1"><button class="btn btn-p" onclick="setBudget()">设置</button></div></div>';
+  h+='</div>';
+  // Category budgets
+  h+='<div class="sec-h">分类预算</div><div class="card">';
+  var cats=D_.budget.categories||{};
+  var catKeys=Object.keys(cats);
+  if(catKeys.length===0)h+='<div style="padding:12px 16px;color:var(--t3);font-size:14px">暂无分类预算，在下方添加</div>';
+  else{
+    // Calculate spent per category
+    var spentCats={};
+    D_.finances.forEach(function(f){if(f.expense>0){spentCats[f.category||'其他']=(spentCats[f.category||'其他']||0)+f.expense}});
+    catKeys.forEach(function(cat){
+      var limit=cats[cat];var spt=spentCats[cat]||0;
+      var cpct=limit>0?Math.min(spt/limit*100,100):0;
+      h+='<div style="padding:8px 16px;border-bottom:.5px solid var(--divider)"><div class="between" style="margin-bottom:4px"><span style="font-size:14px">'+cat+'</span><span style="font-size:12px;color:var(--t2)">¥'+spt+'/'+limit+'</span></div><div class="pb"><div class="fill" style="width:'+cpct+'%;background:'+(cpct>100?'var(--danger)':'var(--primary)')+'"></div></div></div>';
+    });
+  }
+  h+='<div style="padding:12px 16px"><div class="row wrap" style="gap:6px"><input type="text" class="inp" id="newCat" placeholder="分类名" style="flex:1;min-width:80px"><input type="number" class="inp" id="newLimit" placeholder="限额" style="width:80px"><button class="btn btn-p" onclick="addCatBudget()">添加</button></div></div>';
+  h+='</div>';
+  $('#body-budget').innerHTML=h;
+}
+window.setBudget=function(){
+  var v=parseFloat($('#budInput').value)||0;
+  if(v<=0)return toast('请输入有效金额');
+  D_.budget.total=v;
+  save('budget');refresh();toast('已设置');
+};
+window.addCatBudget=function(){
+  var cat=$('#newCat').value.trim();
+  var limit=parseFloat($('#newLimit').value)||0;
+  if(!cat||limit<=0)return toast('请输入分类和限额');
+  D_.budget.categories[cat]=limit;
+  save('budget');refresh();toast('已添加');
+};
+
+/* ====== MOOD ====== */
+var selMood='😊',selScore=3;
+function renderMood(){
+  var h='<div class="card"><div class="card-h"><i class="fas fa-face-smile" style="color:#FF2D55"></i> 今日心情</div>';
+  h+='<div style="padding:20px 16px;text-align:center"><div class="mood-sel" style="justify-content:center">';
+  ['😊','😐','😢','😡'].forEach(function(m){
+    h+='<span data-m="'+m+'" class="'+(m===selMood?'sel':'')+'" onclick="pickMood(\''+m+'\')">'+m+'</span>';
+  });
+  h+='</div><div class="stars" style="margin-top:16px">';
+  [1,2,3,4,5].forEach(function(s){
+    h+='<span data-s="'+s+'" class="'+(s<=selScore?'sel':'')+'" onclick="pickScore('+s+')">'+Array(s+1).join('⭐')+'</span>';
+  });
+  h+='</div><div class="row wrap" style="gap:6px;margin-top:12px"><input type="text" class="inp" id="moodNote" placeholder="今天发生了什么..." style="flex:2"><select class="inp" id="moodTag" style="flex:1"><option value="工作">工作</option><option value="家庭">家庭</option><option value="朋友">朋友</option><option value="健康">健康</option><option value="其他">其他</option></select></div><button class="btn btn-p" style="width:100%;margin-top:8px" onclick="saveMood()">记录心情</button></div></div>';
+  // History
+  h+='<div class="sec-h">心情记录</div><div class="card">';
+  if(D_.moods.length===0)h+='<div class="empty"><i class="fas fa-face-smile"></i><p>暂无记录</p></div>';
+  else{
+    D_.moods.slice().reverse().forEach(function(m,i){
+      var idx=D_.moods.length-1-i;
+      h+='<div class="list-item"><div style="font-size:28px">'+m.mood+'</div><div class="grow"><div style="font-size:14px">'+(m.score?Array(m.score+1).join('⭐'):'')+'</div><div style="font-size:12px;color:var(--t2)">'+fmt(m.date)+' · '+(m.tag||'')+(m.note?' · '+m.note:'')+'</div></div><span class="del-x" onclick="delMood('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  h+='</div>';
+  // Trend
+  if(D_.moods.length>0){
+    var last7=D_.moods.slice(-7);
+    h+='<div class="card"><div class="card-h"><i class="fas fa-chart-line" style="color:var(--primary)"></i> 心情趋势</div><div style="padding:12px 16px"><div class="mbar">';
+    var maxS=5;
+    last7.forEach(function(m){
+      var ht=((m.score||3)/maxS)*40+4;
+      h+='<div class="b" style="height:'+ht+'px"></div>';
+    });
+    h+='</div></div></div>';
+  }
+  $('#body-mood').innerHTML=h;
+}
+window.pickMood=function(m){selMood=m;refresh()};
+window.pickScore=function(s){selScore=s;refresh()};
+window.saveMood=function(){
+  var note=$('#moodNote').value.trim();
+  var tag=$('#moodTag').value;
+  D_.moods.push({date:today(),mood:selMood,score:selScore,note:note,tag:tag});
+  save('moods');refresh();toast('已记录');
+};
+window.delMood=function(i){D_.moods.splice(i,1);save('moods');refresh();toast('已删除')};
+
+/* ====== WATER ====== */
+function renderWater(){
+  var td=today();
+  if(D_.water.date!==td){D_.water.date=td;D_.water.count=0;D_.water.timeline=[];save('water')}
+  var goal=8;
+  var pct=D_.water.count>=goal?100:(D_.water.count/goal*100);
+  var circ=2*Math.PI*70;
+  var dashOff=circ-(pct/100*circ);
+  var h='<div class="card" style="text-align:center;padding:20px"><div class="wcirc"><svg width="180" height="180" style="transform:rotate(-90deg)"><circle cx="90" cy="90" r="70" fill="none" stroke="#E5E5EA" stroke-width="10"/><circle cx="90" cy="90" r="70" fill="none" stroke="#00C7BE" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+dashOff+'" style="transition:stroke-dashoffset .5s"/></svg><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center"><div style="font-size:36px;font-weight:700;color:#00C7BE">'+D_.water.count+'</div><div style="font-size:13px;color:var(--t2)">/ '+goal+' 杯</div></div></div>';
+  h+='<div class="row" style="justify-content:center;gap:10px;margin-top:16px"><button class="btn btn-p" style="background:#00C7BE" onclick="addWater()"><i class="fas fa-plus"></i> 一杯水</button><button class="btn btn-s" onclick="resetWater()">重置</button></div></div>';
+  // Timeline
+  if(D_.water.timeline&&D_.water.timeline.length>0){
+    h+='<div class="card"><div class="card-h"><i class="fas fa-clock" style="color:#00C7BE"></i> 今日饮水时间</div><div style="padding:8px 16px 12px">';
+    D_.water.timeline.forEach(function(t){
+      h+='<span class="tag" style="background:#E0F7F5;color:#00897B;margin:2px">💧 '+t+'</span>';
+    });
+    h+='</div></div>';
+  }
+  // Weekly chart
+  h+='<div class="card"><div class="card-h"><i class="fas fa-chart-column" style="color:#00C7BE"></i> 本周饮水</div><div style="padding:12px 16px"><div class="mbar">';
+  var wh=D_.waterHistory||{};
+  for(var i=6;i>=0;i--){
+    var d=new Date();d.setDate(d.getDate()-i);var ds=d.toISOString().slice(0,10);
+    var cnt=ds===D_.water.date?D_.water.count:(wh[ds]||0);
+    var ht=Math.min(cnt/8*40,40);
+    h+='<div class="b" style="height:'+ht+'px;background:#00C7BE;border-radius:3px 3px 0 0;opacity:0.7" title="'+cnt+'杯"></div>';
+  }
+  h+='</div><div style="display:flex;justify-content:space-between;margin-top:4px">';
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);h+='<span style="font-size:8px;color:var(--t2)">'+fmt(d.toISOString().slice(0,10))+'</span>'}
+  h+='</div></div></div>';
+  $('#body-water').innerHTML=h;
+}
+window.addWater=function(){
+  var now=new Date();
+  var time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+  if(D_.water.date!==today()){D_.water.date=today();D_.water.count=0;D_.water.timeline=[]}
+  D_.water.count++;
+  D_.water.timeline.push(time);
+  save('water');refresh();toast('+1杯 💧');
+};
+window.resetWater=function(){
+  // Save today's count to history before reset
+  var wh=D_.waterHistory||{};
+  wh[D_.water.date]=D_.water.count;
+  D_.waterHistory=wh;save('water_history');
+  D_.water.count=0;D_.water.timeline=[];
+  save('water');refresh();toast('已重置');
+};
+
+/* ====== TIMER ====== */
+var tmrSec=25*60,tmrRun=false,tmrPhase='专注',tmrIntv=null,tmrTask='';
+function renderTimer(){
+  var m=Math.floor(tmrSec/60),s=tmrSec%60;
+  var h='<div class="card" style="text-align:center;padding:30px 20px"><input type="text" class="inp" id="tmrTask" placeholder="任务名称..." value="'+tmrTask+'" style="margin-bottom:16px;text-align:center;font-size:16px" oninput="tmrTask=this.value"><div class="tmr">'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'</div><div style="font-size:14px;color:'+(tmrPhase==='专注'?'var(--primary)':'var(--success)')+';margin-top:4px;font-weight:600">'+tmrPhase+'</div><div class="tmr-ctrl" style="margin-top:20px"><button class="'+(tmrRun?'ps':'go')+'" onclick="'+(tmrRun?'pauseTmr()':'startTmr()')+'"><i class="fas '+(tmrRun?'fa-pause':'fa-play')+'"></i></button><button class="rs" onclick="resetTmr()"><i class="fas fa-rotate-left"></i></button></div></div>';
+  // History
+  h+='<div class="sec-h">专注记录</div><div class="card">';
+  if(D_.timerHistory.length===0)h+='<div class="empty"><i class="fas fa-hourglass"></i><p>暂无记录</p></div>';
+  else{
+    D_.timerHistory.slice().reverse().forEach(function(r){
+      var mins=Math.floor(r.duration/60);
+      h+='<div class="list-item"><i class="fas fa-check-circle" style="color:var(--success)"></i><div class="grow"><div style="font-size:14px">'+(r.task||'无任务')+'</div><div style="font-size:12px;color:var(--t2)">'+fmt(r.date)+' · '+mins+'分钟</div></div></div>';
+    });
+  }
+  h+='</div>';
+  // Weekly chart
+  h+='<div class="card"><div class="card-h"><i class="fas fa-chart-column" style="color:var(--primary)"></i> 本周专注</div><div style="padding:12px 16px"><div class="mbar">';
+  for(var i=6;i>=0;i--){
+    var d=new Date();d.setDate(d.getDate()-i);var ds=d.toISOString().slice(0,10);
+    var total=D_.timerHistory.filter(function(h){return h.date===ds}).reduce(function(s,h){return s+h.duration},0);
+    var mins=total/60;
+    var ht=Math.min(mins/60*40,40);
+    h+='<div class="b" style="height:'+ht+'px" title="'+Math.floor(mins)+'分钟"></div>';
+  }
+  h+='</div><div style="display:flex;justify-content:space-between;margin-top:4px">';
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);h+='<span style="font-size:8px;color:var(--t2)">'+fmt(d.toISOString().slice(0,10))+'</span>'}
+  h+='</div></div></div>';
+  $('#body-timer').innerHTML=h;
+}
+window.startTmr=function(){
+  if(tmrRun)return;
+  if(tmrSec<=0){tmrSec=25*60;tmrPhase='专注'}
+  tmrRun=true;
+  tmrTask=$('#tmrTask').value||'';
+  tmrIntv=setInterval(function(){
+    tmrSec--;
+    refresh();
+    if(tmrSec<=0){
+      clearInterval(tmrIntv);tmrRun=false;
+      var dur=tmrPhase==='专注'?25*60:5*60;
+      D_.timerHistory.push({task:tmrTask,duration:dur,date:today()});
+      save('timerHistory');
+      if(tmrPhase==='专注'){tmrPhase='休息';tmrSec=5*60;toast('专注结束！开始休息 😌')}
+      else{tmrPhase='专注';tmrSec=25*60;toast('休息结束！开始专注 🎯')}
+      refresh();
+    }
+  },1000);
+  toast('计时开始');
+};
+window.pauseTmr=function(){if(tmrRun){clearInterval(tmrIntv);tmrRun=false;refresh();toast('已暂停')}};
+window.resetTmr=function(){clearInterval(tmrIntv);tmrRun=false;tmrSec=25*60;tmrPhase='专注';refresh();toast('已重置')};
+
+/* ====== COUNTDOWN ====== */
+function renderCountdown(){
+  var h='';
+  if(D_.countdowns.length===0)h+='<div class="empty"><i class="fas fa-clock"></i><p>暂无倒数日，点击 + 添加</p></div>';
+  else{
+    D_.countdowns.forEach(function(c,i){
+      var target=new Date(c.date);
+      var next=new Date(c.date);
+      var now=new Date();
+      if(c.repeat==='每年'){var yr=now.getFullYear();var cand=new Date(yr,target.getMonth(),target.getDate());if(cand<now)cand.setFullYear(yr+1);next=cand}
+      else if(c.repeat==='每月'){var cand2=new Date(now.getFullYear(),now.getMonth(),target.getDate());if(cand2<now)cand2.setMonth(cand2.getMonth()+1);next=cand2}
+      else if(c.repeat==='每周'){var dow=target.getDay();var diff=(dow-now.getDay()+7)%7;if(diff===0)diff=7;next=new Date(now);next.setDate(now.getDate()+diff)}
+      var diff=Math.ceil((next-now)/(1000*60*60*24));
+      var days=Math.max(diff,0);
+      var urgent=days<=3;
+      var bg=urgent?'#FFF3E0':'#F0F7FF';
+      var tc=urgent?'#FF9500':'var(--primary)';
+      h+='<div class="card" style="background:'+bg+';margin:10px 16px"><div style="padding:16px"><div class="between"><div><div style="font-size:16px;font-weight:600">'+c.name+'</div><div style="font-size:12px;color:var(--t2);margin-top:2px">'+fmt(c.date)+' · '+c.type+(c.repeat!=='无'?' · '+c.repeat:'')+(c.note?' · '+c.note:'')+'</div></div><div style="text-align:right"><div style="font-size:32px;font-weight:700;color:'+tc+'">'+days+'</div><div style="font-size:11px;color:var(--t2)">天后</div></div></div>'+(c.remind>0&&days<=c.remind?'<div style="margin-top:8px;font-size:12px;color:var(--warn)"><i class="fas fa-bell"></i> 提醒: '+days+'天后</div>':'')+'</div><div style="padding:0 16px 8px;text-align:right"><span class="del-x" onclick="delCd('+i+')"><i class="fas fa-xmark"></i> 删除</span></div></div>';
+    });
+  }
+  $('#body-countdown').innerHTML=h;
+}
+window.delCd=function(i){D_.countdowns.splice(i,1);save('countdowns');refresh();toast('已删除')};
+function sheetCountdown(){
+  openSheet('新建倒数日',[
+    {type:'text',id:'name',ph:'名称(如:妈妈生日)'},
+    {type:'date',id:'date',ph:'日期'},
+    {type:'row',items:[{type:'select',id:'type',val:'公历',opts:[{v:'公历',l:'公历'},{v:'农历',l:'农历'}],flex:1},{type:'select',id:'repeat',val:'无',opts:[{v:'无',l:'不重复'},{v:'每年',l:'每年'},{v:'每月',l:'每月'},{v:'每周',l:'每周'}],flex:1}]},
+    {type:'row',items:[{type:'select',id:'remind',val:'0',opts:[{v:'0',l:'不提醒'},{v:'1',l:'提前1天'},{v:'3',l:'提前3天'},{v:'7',l:'提前7天'}],flex:1},{type:'text',id:'note',ph:'备注',flex:1}]}
+  ],function(v){
+    if(!v.name||!v.date)return toast('请输入名称和日期');
+    D_.countdowns.push({name:v.name,date:v.date,type:v.type,note:v.note,remind:parseInt(v.remind),repeat:v.repeat});
+    save('countdowns');refresh();toast('已添加');
+  });
+}
+
+/* ====== MEMO ====== */
+var memoUnlocked=false;
+function renderMemo(){
+  var h='';
+  if(!memoUnlocked){
+    h+='<div class="card" style="text-align:center;padding:40px 20px"><i class="fas fa-lock" style="font-size:36px;color:var(--t2);margin-bottom:12px"></i><div style="font-size:16px;font-weight:600;margin-bottom:4px">备忘录已加密</div><div style="font-size:13px;color:var(--t2);margin-bottom:16px">输入密码查看内容</div><div class="row" style="justify-content:center;gap:8px"><input type="password" class="inp" id="memoPwd" placeholder="密码(默认: 1234)" style="width:180px" onkeydown="if(event.key===\'Enter\')unlockMemo()"><button class="btn btn-p" onclick="unlockMemo()">解锁</button></div></div>';
+  }else{
+    // Search & filter
+    h+='<div class="search"><i class="fas fa-magnifying-glass"></i><input type="text" id="memoSearch" placeholder="搜索笔记..." oninput="refresh()"></div>';
+    h+='<div style="padding:0 16px 8px"><button class="btn btn-s" style="width:100%" onclick="voiceMemo()"><i class="fas fa-microphone"></i> 语音速记</button></div>';
+    var allTags=new Set();
+    D_.memos.forEach(function(m){(m.tags||[]).forEach(function(t){allTags.add(t)})});
+    if(allTags.size>0){
+      h+='<div style="padding:4px 16px 8px;display:flex;gap:6px;flex-wrap:wrap">';
+      h+='<span class="tag" style="cursor:pointer;background:var(--primary);color:#fff" onclick="setMemoTag(\'全部\')">全部</span>';
+      Array.from(allTags).forEach(function(t){
+        h+='<span class="tag" style="cursor:pointer" onclick="setMemoTag(\''+t+'\')">'+t+'</span>';
+      });
+      h+='</div>';
+    }
+    // Memos
+    var search=$('#memoSearch')?$('#memoSearch').value.toLowerCase():'';
+    var tagF=window._memoTag||'全部';
+    var filtered=D_.memos;
+    if(tagF!=='全部')filtered=filtered.filter(function(m){return(m.tags||[]).indexOf(tagF)>=0});
+    if(search)filtered=filtered.filter(function(m){return m.content.toLowerCase().indexOf(search)>=0});
+    h+='<div class="sec-h">笔记 ('+filtered.length+')</div>';
+    if(filtered.length===0){
+      h+='<div class="empty"><i class="fas fa-note-sticky"></i><p>暂无笔记，点击 + 添加</p></div>';
+    }else{
+      h+='<div class="card">';
+      filtered.forEach(function(m){
+        var idx=D_.memos.indexOf(m);
+        var tags=(m.tags||[]).map(function(t){return'<span class="tag">'+t+'</span>'}).join('');
+        h+='<div class="list-item"><i class="fas fa-note-sticky" style="color:#AC8E68"></i><div class="grow"><div style="font-size:14px">'+m.content+' '+tags+'</div></div><span class="del-x" onclick="delMemo('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+      });
+      h+='</div>';
+    }
+  }
+  $('#body-memo').innerHTML=h;
+}
+window.unlockMemo=function(){
+  var pwd=$('#memoPwd').value;
+  if(pwd==='1234'){memoUnlocked=true;refresh();toast('已解锁')}
+  else toast('密码错误');
+};
+window.setMemoTag=function(t){window._memoTag=t;refresh()};
+window.delMemo=function(i){D_.memos.splice(i,1);save('memos');refresh();toast('已删除')};
+function sheetMemo(){
+  openSheet('新建笔记',[
+    {type:'textarea',id:'content',ph:'笔记内容...'},
+    {type:'text',id:'tags',ph:'标签(逗号分隔，如:生活,购物)'}
+  ],function(v){
+    if(!v.content)return toast('请输入内容');
+    var tags=v.tags?v.tags.split(',').map(function(s){return s.trim()}).filter(Boolean):[];
+    D_.memos.push({content:v.content,tags:tags});
+    save('memos');refresh();toast('已添加');
+  });
+}
+window.voiceMemo=function(){
+  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R)return toast('当前浏览器不支持语音输入');
+  var r=new R();r.lang='zh-CN';
+  r.onresult=function(e){
+    var text=e.results[0][0].transcript;
+    D_.memos.push({content:text,tags:['语音']});
+    save('memos');refresh();toast('语音速记已保存');
+  };
+  r.onerror=function(){toast('没有识别成功，请重试')};
+  r.start();toast('请开始说话…');
+};
+
+/* ====== STATS ====== */
+function renderStats(){
+  var ti=D_.finances.reduce(function(s,f){return s+(f.income>0?f.income:0)},0);
+  var te=D_.finances.reduce(function(s,f){return s+(f.expense>0?f.expense:0)},0);
+  var bal=ti-te;
+  var remaining=(D_.budget.total||0)-te;
+  var td=today();
+  var habitDone=D_.habits.filter(function(h){return(h.records||[]).indexOf(td)>=0}).length;
+  var waterCnt=D_.water.date===td?D_.water.count:0;
+  var todoDone=D_.todos.filter(function(t){return t.done}).length;
+  var h='<div class="sg"><div class="sc" style="background:#E8F5E9"><div class="n" style="color:#34C759">¥'+ti+'</div><div class="l">总收入</div></div><div class="sc" style="background:#FFEBEE"><div class="n" style="color:#FF3B30">¥'+te+'</div><div class="l">总支出</div></div><div class="sc"><div class="n">¥'+bal+'</div><div class="l">结余</div></div><div class="sc"><div class="n" style="color:'+(remaining<0?'var(--danger)':'var(--primary)')+'">¥'+remaining+'</div><div class="l">预算剩余</div></div><div class="sc"><div class="n">'+todoDone+'</div><div class="l">已完成待办</div></div><div class="sc"><div class="n">'+habitDone+'/'+D_.habits.length+'</div><div class="l">今日习惯</div></div><div class="sc"><div class="n" style="color:#00C7BE">'+waterCnt+'</div><div class="l">今日饮水(杯)</div></div><div class="sc"><div class="n">'+D_.moods.length+'</div><div class="l">心情记录</div></div></div>';
+  // Monthly trend
+  var now=new Date();
+  var month=now.getMonth(),year=now.getFullYear();
+  var daysInM=new Date(year,month+1,0).getDate();
+  h+='<div class="card"><div class="card-h"><i class="fas fa-chart-column" style="color:var(--primary)"></i> 本月收支</div><div style="padding:12px 16px"><div class="mbar">';
+  var maxV=1;
+  for(var d=1;d<=daysInM;d++){var ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');var di=D_.finances.filter(function(f){return f.date===ds}).reduce(function(s,f){return s+(f.income>0?f.income:0)},0);var de=D_.finances.filter(function(f){return f.date===ds}).reduce(function(s,f){return s+(f.expense>0?f.expense:0)},0);maxV=Math.max(maxV,di,de)}
+  for(var d=1;d<=daysInM;d++){
+    var ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var di=D_.finances.filter(function(f){return f.date===ds}).reduce(function(s,f){return s+(f.income>0?f.income:0)},0);
+    var de=D_.finances.filter(function(f){return f.date===ds}).reduce(function(s,f){return s+(f.expense>0?f.expense:0)},0);
+    var hi=(di/maxV)*40;
+    var he=(de/maxV)*40;
+    h+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:1px"><div style="height:'+hi+'px;width:4px;background:var(--success);border-radius:2px 2px 0 0"></div><div style="height:'+he+'px;width:4px;background:var(--danger);border-radius:2px 2px 0 0"></div></div>';
+  }
+  h+='</div><div class="row" style="justify-content:center;gap:16px;margin-top:8px"><span style="font-size:11px;color:var(--t2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--success);margin-right:4px"></span>收入</span><span style="font-size:11px;color:var(--t2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--danger);margin-right:4px"></span>支出</span></div></div></div>';
+  // Mood distribution
+  if(D_.moods.length>0){
+    h+='<div class="card"><div class="card-h"><i class="fas fa-face-smile" style="color:#FF2D55"></i> 心情分布</div><div style="padding:12px 16px">';
+    var moodCnt={};
+    D_.moods.forEach(function(m){moodCnt[m.mood]=(moodCnt[m.mood]||0)+1});
+    var mTotal=D_.moods.length;
+    Object.keys(moodCnt).forEach(function(m){
+      var cnt=moodCnt[m];var pct=(cnt/mTotal*100).toFixed(0);
+      h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:20px">'+m+'</span><div class="grow"><div class="pb"><div class="fill" style="width:'+pct+'%;background:#FF2D55"></div></div></div><span style="font-size:12px;color:var(--t2)">'+cnt+'次</span></div>';
+    });
+    h+='</div></div>';
+  }
+  $('#body-stats').innerHTML=h;
+}
+
+/* ====== PET ====== */
+var petIcons={'喂食':'🥣','遛狗':'🦮','体重':'⚖️','疫苗':'💉','驱虫':'🩺','洗澡美容':'🫧','宠物花费':'💰','成长日记':'📖'};
+function petAge(date){
+  if(!date)return '年龄未填';
+  var b=new Date(date+'T00:00:00'),n=new Date();
+  var months=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();
+  if(n.getDate()<b.getDate())months--;
+  if(months<0)return '生日待确认';
+  return months<12?months+'个月':Math.floor(months/12)+'岁'+(months%12?months%12+'个月':'');
+}
+function renderPet(){
+  var p=D_.petProfile,td=today(),month=td.slice(0,7);
+  var feed=D_.petRecords.filter(function(x){return x.type==='喂食'&&x.date===td}).length;
+  var walk=D_.petRecords.filter(function(x){return x.type==='遛狗'&&x.date===td}).reduce(function(s,x){return s+(+x.value||0)},0);
+  var cost=D_.petRecords.filter(function(x){return x.type==='宠物花费'&&x.date.slice(0,7)===month}).reduce(function(s,x){return s+(+x.value||0)},0);
+  var h='';
+  /* Profile */
+  h+='<div class="card"><div class="card-h"><i class="fas fa-paw" style="color:#F8B8C0"></i> 宠物档案</div>';
+  h+='<div style="padding:14px 16px;display:flex;gap:12px;align-items:center">';
+  h+='<div class="avatar-box" onclick="uploadAvatar()" style="cursor:pointer">'+(D_.avatar?'<img class="avatar-circle" src="'+D_.avatar+'" style="width:58px;height:58px">':'🐶')+'</div>';
+  h+='<div><div style="font-size:18px;font-weight:700">'+esc(p.name||'笨笨')+'</div>';
+  h+='<div style="font-size:12px;color:var(--t2)">'+esc(p.breed||'比熊犬')+' · '+esc(p.sex||'')+' · '+petAge(p.birthday)+(p.weight?' · '+p.weight+'kg':'')+'</div></div></div>';
+  h+='<div style="padding:0 16px 12px"><div class="col" style="gap:6px">';
+  h+='<div class="row" style="gap:6px"><input type="text" class="inp" id="petName" placeholder="名字" value="'+esc(p.name||'笨笨')+'" style="flex:1"><input type="text" class="inp" id="petBreed" placeholder="品种" value="'+esc(p.breed||'比熊犬')+'" style="flex:1"></div>';
+  h+='<div class="row" style="gap:6px"><select class="inp" id="petSex" style="flex:1"><option value="男孩子"'+(p.sex==='男孩子'?' selected':'')+'>男孩子</option><option value="女孩子"'+(p.sex==='女孩子'?' selected':'')+'>女孩子</option></select><input type="date" class="inp" id="petBirthday" value="'+(p.birthday||'')+'" style="flex:1"></div>';
+  h+='<div class="row" style="gap:6px"><input type="number" class="inp" id="petWeight" placeholder="当前体重kg" value="'+(p.weight||'')+'" style="flex:1"><button class="btn btn-p" onclick="savePetProfile()">保存档案</button></div>';
+  h+='</div></div></div>';
+  /* Today stats */
+  h+='<div class="card"><div class="pet-stats"><div class="ps"><div class="n">'+feed+'</div><div class="l">今日喂食</div></div><div class="ps"><div class="n">'+walk+'</div><div class="l">今日遛狗(分)</div></div><div class="ps"><div class="n">'+money(cost)+'</div><div class="l">本月花费</div></div></div></div>';
+  /* Health reminder */
+  var hr=D_.petRecords.filter(function(x){return ['疫苗','驱虫'].indexOf(x.type)>=0}).sort(function(a,b){return b.date.localeCompare(a.date)})[0];
+  h+='<div class="notice"><i class="fas fa-shield-heart" style="margin-right:4px"></i>'+(hr?'最近健康记录：'+hr.date+' · '+hr.type+' · '+(hr.note||'已完成'):'暂时没有疫苗或驱虫记录')+'</div>';
+  /* Records */
+  h+='<div class="sec-h">笨笨的成长记录 ('+D_.petRecords.length+')</div><div class="card">';
+  if(D_.petRecords.length===0)h+='<div class="empty"><i class="fas fa-paw"></i><p>暂无记录，点击 + 添加</p></div>';
+  else{
+    D_.petRecords.slice().reverse().forEach(function(r,i){
+      var idx=D_.petRecords.length-1-i;
+      var val=r.value?' · '+r.value+(r.type==='体重'?' kg':r.type==='遛狗'?' 分钟':r.type==='宠物花费'?' 元':''):'';
+      h+='<div class="list-item">'+(r.photo?'<img class="thumb" src="'+r.photo+'">':'<div style="font-size:24px;width:44px;text-align:center">'+(petIcons[r.type]||'🐾')+'</div>')+'<div class="grow"><div style="font-size:14px">'+r.type+val+'</div><div style="font-size:12px;color:var(--t2)">'+r.date+(r.time?' '+r.time:'')+(r.note?' · '+esc(r.note):' · 无备注')+'</div></div><span class="del-x" onclick="delPet('+idx+')"><i class="fas fa-xmark"></i></span></div>';
+    });
+  }
+  h+='</div>';
+  $('#body-pet').innerHTML=h;
+}
+window.savePetProfile=function(){
+  var name=$('#petName').value.trim()||'笨笨';
+  var breed=$('#petBreed').value.trim()||'比熊犬';
+  var sex=$('#petSex').value;
+  var birthday=$('#petBirthday').value;
+  var weight=parseFloat($('#petWeight').value)||'';
+  D_.petProfile={name:name,breed:breed,sex:sex,birthday:birthday,weight:weight};
+  save('petProfile');refresh();toast('档案已保存');
+};
+window.delPet=function(i){D_.petRecords.splice(i,1);save('petRecords');refresh();toast('已删除')};
+window.uploadAvatar=function(){$('#avatarFile').click()};
+$('#avatarFile')&&($('#avatarFile').onchange=function(){
+  var file=this.files[0];if(!file)return;
+  fileData(file,function(data){D_.avatar=data;save('avatar');refresh();toast('头像已更换')});
+  this.value='';
+});
+function sheetPetRecord(){
+  openSheet('添加宠物记录',[
+    {type:'select',id:'type',val:'喂食',opts:[{v:'喂食',l:'🥣 喂食'},{v:'遛狗',l:'🦮 遛狗'},{v:'体重',l:'⚖️ 体重'},{v:'疫苗',l:'💉 疫苗'},{v:'驱虫',l:'🩺 驱虫'},{v:'洗澡美容',l:'🫧 洗澡美容'},{v:'宠物花费',l:'💰 宠物花费'},{v:'成长日记',l:'📖 成长日记'}]},
+    {type:'row',items:[{type:'date',id:'date',val:today(),flex:1},{type:'time',id:'time',ph:'时间',flex:1}]},
+    {type:'number',id:'value',ph:'数值(分钟/kg/金额)'},
+    {type:'textarea',id:'note',ph:'内容(狗粮100g、今天很开心…)'}
+  ],function(v){
+    if(['遛狗','体重','宠物花费'].indexOf(v.type)>=0&&!v.value)return toast('请填写数值');
+    D_.petRecords.push({type:v.type,date:v.date||today(),time:v.time,note:v.note,value:v.value||0});
+    if(v.type==='体重'&&v.value){D_.petProfile.weight=v.value;save('petProfile')}
+    save('petRecords');refresh();toast('记录已保存');
+  });
+}
+
+/* ====== SETTINGS ====== */
+function renderSettings(){
+  var h='<div class="card"><div class="card-h"><i class="fas fa-image" style="color:var(--primary)"></i> 头像设置</div>';
+  h+='<div style="padding:14px 16px;display:flex;align-items:center;gap:12px">';
+  h+='<div class="avatar-box" onclick="uploadAvatar()" style="cursor:pointer">'+(D_.avatar?'<img class="avatar-circle" src="'+D_.avatar+'" style="width:58px;height:58px">':'🐶')+'</div>';
+  h+='<div class="grow"><div style="font-size:14px;font-weight:600">上传头像</div><div style="font-size:12px;color:var(--t2)">点击头像上传你喜欢的照片</div></div>';
+  h+='<button class="btn btn-s" onclick="uploadAvatar()">更换</button></div></div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-database" style="color:var(--primary)"></i> 数据管理</div>';
+  h+='<div class="list-item" onclick="exportData()" style="cursor:pointer"><i class="fas fa-file-export" style="color:var(--primary)"></i><div class="grow"><div style="font-size:15px">导出备份</div><div style="font-size:12px;color:var(--t2)">将所有数据导出为JSON文件</div></div><i class="fas fa-chevron-right" style="color:var(--t3)"></i></div>';
+  h+='<div class="list-item" onclick="importData()" style="cursor:pointer"><i class="fas fa-file-import" style="color:var(--success)"></i><div class="grow"><div style="font-size:15px">导入备份</div><div style="font-size:12px;color:var(--t2)">从JSON文件恢复数据</div></div><i class="fas fa-chevron-right" style="color:var(--t3)"></i></div>';
+  h+='</div>';
+  h+='<div class="card"><div class="card-h"><i class="fas fa-circle-info" style="color:var(--t2)"></i> 关于</div>';
+  h+='<div class="list-item"><i class="fas fa-paw" style="color:#F8B8C0"></i><div class="grow"><div style="font-size:15px">笨笨 · 生活助手</div><div style="font-size:12px;color:var(--t2)">数据本地存储 · 隐私安全</div></div></div>';
+  h+='<div class="list-item"><i class="fas fa-shield-halved" style="color:var(--success)"></i><div class="grow"><div style="font-size:15px">数据安全</div><div style="font-size:12px;color:var(--t2)">所有数据仅存储在本地浏览器</div></div></div>';
+  h+='</div>';
+  h+='<div style="text-align:center;padding:20px;color:var(--t3);font-size:12px">笨笨 © 2026 · 用心生活每一天 🐾</div>';
+  $('#body-settings').innerHTML=h;
+}
+window.exportData=function(){
+  var data={todos:D_.todos,schedules:D_.schedules,checklists:D_.checklists,finances:D_.finances,plans:D_.plans,deposits:D_.deposits,healths:D_.healths,habits:D_.habits,budget:D_.budget,moods:D_.moods,water:D_.water,countdowns:D_.countdowns,memos:D_.memos,timerHistory:D_.timerHistory,water_history:D_.waterHistory,petProfile:D_.petProfile,petRecords:D_.petRecords,foodPhotos:D_.foodPhotos,sportPhotos:D_.sportPhotos,avatar:D_.avatar};
+  var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  var a=D.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='笨笨备份_'+today()+'.json';
+  a.click();
+  toast('备份已导出');
+};
+window.importData=function(){
+  var input=D.createElement('input');
+  input.type='file';input.accept='application/json';
+  input.onchange=function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var d=JSON.parse(ev.target.result);
+        if(d.todos){D_.todos=d.todos;save('todos')}
+        if(d.schedules){D_.schedules=d.schedules;save('schedules')}
+        if(d.checklists){D_.checklists=d.checklists;save('checklists')}
+        if(d.finances){D_.finances=d.finances;save('finances')}
+        if(d.plans){D_.plans=d.plans;save('plans')}
+        if(d.deposits){D_.deposits=d.deposits;save('deposits')}
+        if(d.healths){D_.healths=d.healths;save('healths')}
+        if(d.habits){D_.habits=d.habits;save('habits')}
+        if(d.budget){D_.budget=d.budget;save('budget')}
+        if(d.moods){D_.moods=d.moods;save('moods')}
+        if(d.water){D_.water=d.water;save('water')}
+        if(d.countdowns){D_.countdowns=d.countdowns;save('countdowns')}
+        if(d.memos){D_.memos=d.memos;save('memos')}
+        if(d.timerHistory){D_.timerHistory=d.timerHistory;save('timerHistory')}
+        if(d.water_history){D_.waterHistory=d.water_history;save('water_history')}
+        if(d.petProfile){D_.petProfile=d.petProfile;save('petProfile')}
+        if(d.petRecords){D_.petRecords=d.petRecords;save('petRecords')}
+        if(d.foodPhotos){D_.foodPhotos=d.foodPhotos;save('foodPhotos')}
+        if(d.sportPhotos){D_.sportPhotos=d.sportPhotos;save('sportPhotos')}
+        if(d.avatar){D_.avatar=d.avatar;save('avatar')}
+        refresh();toast('导入成功');
+      }catch(err){toast('导入失败')};
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+/* ====== Init ====== */
+nav('home');
+})();
+</script>
+</body>
+</html>
